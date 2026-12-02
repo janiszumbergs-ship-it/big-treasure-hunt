@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f59e0b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="BIG TREASURE HUNT" />
+  <title>BIG TREASURE HUNT</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700;800;900&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Saulains dārgumu medību stila pamats */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(165deg, #fffdf7 0%, #f7ebd0 52%, #e0f2fe 100%);
+      color: #2b1d0e;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-display-title {
+      font-family: 'Cinzel Decorative', serif;
+    }
+
+    .font-hunt-serif {
+      font-family: 'Cinzel', serif;
+    }
+
+    .font-noel {
+      font-family: 'Mountains of Christmas', cursive;
+    }
+
+    /* Kartes konteiners */
+    .treasure-map-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 1rem;
+      overflow: hidden;
+      border: 2px solid rgba(146, 64, 14, 0.35);
+      box-shadow: inset 0 0 24px rgba(180, 120, 40, 0.18);
+      user-select: none;
+    }
+
+    .treasure-map-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Pastāvīgi fiksēts punkts kartē — nekad nemaina koordinātas */
+    .map-pin-anchor {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      width: clamp(38px, 6vw, 52px);
+      height: clamp(38px, 6vw, 52px);
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: clamp(0.85rem, 2.1vw, 1.08rem);
+      color: #ffffff;
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(69, 26, 3, 0.38);
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+      padding: 0;
+      line-height: 1;
+      touch-action: manipulation;
+    }
+
+    /* Tikai divas krāsas: sarkans un zaļš */
+    .map-pin-red {
+      background-color: #dc2626;
+      cursor: not-allowed;
+    }
+
+    .map-pin-green-solid {
+      background-color: #16a34a;
+      cursor: pointer;
+    }
+
+    .map-pin-green-solid:hover {
+      background-color: #15803d;
+    }
+
+    /* Mirgojošs zaļais punkts aktīvajam / pieejamajam posmam */
+    @keyframes blinkGreenPin {
+      0%, 100% {
+        background-color: #16a34a;
+        box-shadow:
+          0 0 0 0 rgba(34, 197, 94, 0.88),
+          0 4px 12px rgba(21, 128, 61, 0.52);
+      }
+      50% {
+        background-color: #22c55e;
+        box-shadow:
+          0 0 0 12px rgba(34, 197, 94, 0),
+          0 0 24px rgba(34, 197, 94, 0.95);
+      }
+    }
+
+    .map-pin-green-blinking {
+      background-color: #16a34a;
+      cursor: pointer;
+      animation: blinkGreenPin 1.15s infinite ease-in-out;
+    }
+
+    /* Nepareizas paroles kratīšana */
+    @keyframes shakeHorizontal {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    .shake-input {
+      animation: shakeHorizontal 0.35s ease-in-out;
+    }
+
+    /* Atsauksmes impulss, nospiežot sarkanu punktu, saglabājot translate(-50%, -50%) */
+    @keyframes redPinTap {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      35% { transform: translate(-50%, -50%) scale(0.9); }
+      70% { transform: translate(-50%, -50%) scale(1.04); }
+    }
+
+    .red-pin-feedback {
+      animation: redPinTap 0.28s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Konfeti kanva -->
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- Augšējā rīkjosla: progress, publicēšanas/telefona norādes, Testa režīms un atiestatīšana -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-amber-900/15 px-3 sm:px-6 py-2.5 shadow-sm">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-950">
+        <span class="w-8 h-8 rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center">🧭</span>
+        <span id="progress-badge" class="px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950">
+          0 / 12
+        </span>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          onclick="toggleSetupDrawer()"
+          class="px-3 py-1.5 rounded-full bg-white hover:bg-amber-50 text-amber-950 border border-amber-900/20 text-xs font-bold transition-colors cursor-pointer">
+          Telefons &amp; QR
+        </button>
+
+        <button
+          id="btn-test-mode"
+          type="button"
+          onclick="toggleTestPanel()"
+          class="px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-900/20 text-xs font-extrabold transition-colors cursor-pointer">
+          Testa režīms
+        </button>
+
+        <button
+          type="button"
+          onclick="openResetModal()"
+          title="Sākt no sākuma"
+          class="p-2 rounded-full bg-white hover:bg-amber-50 text-amber-900 border border-amber-900/20 transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Izvēršama palīdzības sadaļa: augšupielāde kā index.html un pievienošana telefona ekrānam -->
+    <div id="setup-help-drawer" class="hidden max-w-4xl mx-auto mt-2.5 pt-2.5 border-t border-amber-900/15">
+      <div class="rounded-2xl bg-sky-50/90 border border-sky-800/20 p-3.5 sm:p-4 text-xs sm:text-sm text-amber-950 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <p class="font-extrabold text-amber-950">Kā uzlikt internetā un atvērt Ditas telefonā kā aplikāciju:</p>
+          <button
+            type="button"
+            onclick="toggleSetupDrawer()"
+            class="text-xs font-bold text-amber-900 underline cursor-pointer">
+            Aizvērt
+          </button>
+        </div>
+        <ol class="list-decimal list-inside space-y-1 text-xs text-amber-950/90 leading-relaxed">
+          <li>Saglabā šo failu kā <code class="px-1.5 py-0.5 rounded bg-white border border-amber-900/15 font-mono">index.html</code>.</li>
+          <li>Izveido bezmaksas kontu (piemēram, <strong>GitHub Pages</strong> vai <strong>Netlify</strong>) un augšupielādē <code class="px-1.5 py-0.5 rounded bg-white border border-amber-900/15 font-mono">index.html</code>, lai iegūtu publisko <code class="px-1.5 py-0.5 rounded bg-white border border-amber-900/15">https://</code> saiti.</li>
+          <li>Uzģenerē no saites QR kodu un noskenē to telefonā.</li>
+          <li>Telefonā pārlūkā (Chrome / Safari) izvēlies <strong>“Add to Home Screen” / “Pievienot sākuma ekrānam”</strong>, lai ikona būtu ērti pieejama uz ekrāna.</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Diskrēts Testa režīma / Demo panelis -->
+    <div id="test-mode-panel" class="hidden max-w-4xl mx-auto mt-2.5 pt-2.5 border-t border-amber-900/15">
+      <div class="rounded-2xl bg-amber-50 border border-amber-800/20 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-semibold text-amber-950">
+          Testa režīms: atbloķē posmus, izlaiž taimeri (00:00:00) vai apskata atvērtā uzdevuma paroli.
+        </span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onclick="simulateCountdownToZero()"
+            class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold cursor-pointer">
+            Taimeris → 00:00:00
+          </button>
+          <button
+            type="button"
+            onclick="simulateShortCountdown(4)"
+            class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-extrabold cursor-pointer">
+            4 sek. taimeris
+          </button>
+          <button
+            type="button"
+            onclick="jumpToNextStage()"
+            class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-900/25 font-bold cursor-pointer">
+            Atbloķēt nākamo punktu
+          </button>
+          <button
+            type="button"
+            onclick="showActivePasswordHint()"
+            class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-900/25 font-bold cursor-pointer">
+            Rādīt paroli
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Galvenais saturs -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 pt-4 pb-8 flex flex-col gap-4">
+
+    <!-- Augšējā galvene: BIG TREASURE HUNT + dinamiskais statusa baneris -->
+    <section class="text-center space-y-2.5">
+      <h1 class="font-display-title text-2xl sm:text-4xl md:text-5xl font-black tracking-wider text-amber-950 drop-shadow-sm">
+        BIG TREASURE HUNT
+      </h1>
+
+      <div id="top-status-banner" class="rounded-2xl border-2 border-emerald-500 bg-white/95 px-4 py-3.5 shadow-md transition-all">
+        <!-- Dinamiski aizpilda JS -->
+      </div>
+    </section>
+
+    <!-- Dārgumu medību karte (bez leģendas vai apzīmējumu paskaidrojumiem zem kartes) -->
+    <section class="rounded-3xl bg-gradient-to-br from-[#fffcf2] via-[#f8eac9] to-[#e4f3fd] border-4 border-amber-800/75 p-2.5 sm:p-5 shadow-xl">
+      <div class="treasure-map-stage" id="map-stage">
+        <!-- Saulaina dārgumu medību kartes ilustrācija -->
+        <svg class="treasure-map-bg" viewBox="0 0 800 1000" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="sunSeaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#bae6fd" />
+              <stop offset="55%" stop-color="#7dd3fc" />
+              <stop offset="100%" stop-color="#38bdf8" />
+            </linearGradient>
+            <linearGradient id="sunIslandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fffbeb" />
+              <stop offset="52%" stop-color="#fde68a" />
+              <stop offset="100%" stop-color="#f3c677" />
+            </linearGradient>
+            <linearGradient id="coveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#a5f3fc" />
+              <stop offset="100%" stop-color="#0284c7" />
+            </linearGradient>
+          </defs>
+
+          <!-- Saulaina jūra -->
+          <rect width="800" height="1000" fill="url(#sunSeaGrad)" />
+
+          <!-- Jūras viļņu akcenti -->
+          <g stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.55" fill="none">
+            <path d="M 55 110 Q 78 102, 100 110 T 145 110" />
+            <path d="M 635 240 Q 658 232, 680 240 T 725 240" />
+            <path d="M 75 880 Q 100 872, 125 880 T 175 880" />
+            <path d="M 615 760 Q 640 752, 665 760 T 715 760" />
+          </g>
+
+          <!-- Dārgumu medību sala -->
+          <path
+            d="M 110 105
+               Q 265 40, 480 65
+               Q 690 90, 705 240
+               Q 725 405, 650 535
+               Q 710 695, 615 845
+               Q 475 955, 265 935
+               Q 95 910, 92 725
+               Q 55 540, 115 365
+               Q 68 215, 110 105 Z"
+            fill="url(#sunIslandGrad)"
+            stroke="#92400e"
+            stroke-width="4"
+          />
+
+          <!-- Smilšu krasta kontūrpunkti -->
+          <path
+            d="M 122 118
+               Q 268 56, 474 80
+               Q 672 104, 686 245
+               Q 705 400, 634 526
+               Q 690 680, 600 828
+               Q 468 935, 270 915
+               Q 110 892, 108 718
+               Q 72 542, 130 372
+               Q 86 222, 122 118 Z"
+            fill="none"
+            stroke="#d97706"
+            stroke-width="2.5"
+            stroke-dasharray="9 7"
+            opacity="0.55"
+          />
+
+          <!-- Lagūna apakšā labajā pusē -->
+          <path
+            d="M 435 920 Q 545 830, 635 832 Q 575 922, 435 920 Z"
+            fill="url(#coveGrad)"
+            opacity="0.72"
+          />
+
+          <!-- Kalni un palma -->
+          <g stroke="#78350f" stroke-width="2">
+            <polygon points="290,125 332,68 374,125" fill="#e7c892" />
+            <polygon points="335,132 380,60 425,132" fill="#dfb979" />
+            <polygon points="380,60 364,86 380,81 396,87" fill="#ffffff" stroke="none" />
+
+            <path d="M 605 852 Q 614 816, 624 792" stroke="#78350f" stroke-width="4.5" fill="none" stroke-linecap="round" />
+            <path d="M 624 792 Q 600 780, 588 795" stroke="#15803d" stroke-width="4" fill="none" stroke-linecap="round" />
+            <path d="M 624 792 Q 622 770, 605 768" stroke="#16a34a" stroke-width="4" fill="none" stroke-linecap="round" />
+            <path d="M 624 792 Q 642 772, 654 782" stroke="#15803d" stroke-width="4" fill="none" stroke-linecap="round" />
+            <path d="M 624 792 Q 648 792, 658 806" stroke="#22c55e" stroke-width="4" fill="none" stroke-linecap="round" />
+          </g>
+
+          <!-- Kompasa roze -->
+          <g transform="translate(655, 112)">
+            <circle cx="0" cy="0" r="42" fill="#fffbeb" stroke="#92400e" stroke-width="2.5" />
+            <polygon points="0,-32 7,-7 0,0 -7,-7" fill="#dc2626" />
+            <polygon points="0,32 7,7 0,0 -7,7" fill="#78350f" />
+            <polygon points="32,0 7,7 0,0 7,-7" fill="#78350f" />
+            <polygon points="-32,0 -7,7 0,0 -7,-7" fill="#78350f" />
+            <text x="0" y="-46" text-anchor="middle" fill="#78350f" font-family="Cinzel" font-weight="900" font-size="14">N</text>
+          </g>
+
+          <!-- Taka starp 1.–12. punktiem -->
+          <path
+            d="M 128 152
+               C 235 152, 325 135, 385 182
+               C 455 235, 290 255, 232 292
+               C 175 330, 320 355, 445 365
+               C 575 375, 585 455, 485 485
+               C 385 515, 215 475, 185 545
+               C 155 615, 345 615, 475 635
+               C 585 652, 545 735, 395 755
+               C 255 775, 225 845, 355 868
+               C 455 885, 545 865, 585 885"
+            fill="none"
+            stroke="#9a3412"
+            stroke-width="6"
+            stroke-dasharray="14 10"
+            stroke-linecap="round"
+            opacity="0.78"
+          />
+
+          <!-- Finiša "X" pie 12. punkta -->
+          <g transform="translate(585, 885)" opacity="0.32">
+            <line x1="-34" y1="-34" x2="34" y2="34" stroke="#dc2626" stroke-width="11" stroke-linecap="round" />
+            <line x1="34" y1="-34" x2="-34" y2="34" stroke="#dc2626" stroke-width="11" stroke-linecap="round" />
+          </g>
+        </svg>
+
+        <!-- Fiksētie 1.–12. punkti pastāvīgās koordinātēs -->
+        <div id="fixed-map-pins-container" class="absolute inset-0"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Uzdevuma logs (atveras tikai uzspiežot uz ZAĻA punkta kartē) -->
+  <div id="task-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-amber-950/55 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
+    <div class="relative w-full max-w-lg rounded-3xl bg-[#fffdf8] border-2 border-amber-700/40 shadow-2xl overflow-hidden my-auto text-amber-950">
+      <div class="bg-gradient-to-r from-emerald-50 via-[#fff9eb] to-amber-100 px-5 py-4 border-b border-amber-900/15 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="modal-step-pill" class="px-3 py-1 rounded-full bg-emerald-600 text-white font-black text-xs shrink-0">
+            1. UZDEVUMS
+          </span>
+          <h2 id="modal-task-heading" class="font-bold text-base sm:text-lg text-amber-950 truncate">
+            Uzdevums
+          </h2>
+        </div>
+        <button
+          type="button"
+          onclick="closeTaskModal()"
+          class="p-1.5 rounded-full bg-white/85 hover:bg-white text-amber-900 border border-amber-900/15 cursor-pointer shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="modal-task-content" class="p-5 sm:p-6 space-y-5">
+        <!-- Dinamisks saturs -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Atiestatīšanas logs -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-amber-950/55 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#fffdf8] border-2 border-amber-800/30 p-6 text-center space-y-4 text-amber-950 shadow-2xl">
+      <div class="text-3xl">🗺️</div>
+      <h3 class="text-lg font-extrabold">Sākt no 1. uzdevuma?</h3>
+      <p class="text-sm text-amber-900/80">
+        1. punkts būs zaļš un mirgojošs savā vietā kartē, bet 2.–12. punkts būs sarkani.
+      </p>
+      <div class="flex gap-3 pt-1">
+        <button
+          type="button"
+          onclick="closeResetModal()"
+          class="flex-1 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm cursor-pointer">
+          Atcelt
+        </button>
+        <button
+          type="button"
+          onclick="confirmReset()"
+          class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm cursor-pointer">
+          Atiestatīt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paziņojuma josla -->
+  <div id="status-toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl bg-amber-950 text-amber-50 text-sm font-semibold shadow-xl text-center max-w-[92vw]">
+  </div>
+
+  <script>
+    // =========================================================================
+    // PASTĀVĪGĀS KARTES KOORDINĀTES (1..12) — NEKAD NEPĀRVIETOJAS
+    // =========================================================================
+    const FIXED_PIN_COORDS = [
+      { step: 1,  leftPct: 16.0, topPct: 15.2 },
+      { step: 2,  leftPct: 38.5, topPct: 18.2 },
+      { step: 3,  leftPct: 29.0, topPct: 29.2 },
+      { step: 4,  leftPct: 55.6, topPct: 36.5 },
+      { step: 5,  leftPct: 60.6, topPct: 48.5 },
+      { step: 6,  leftPct: 23.1, topPct: 54.5 },
+      { step: 7,  leftPct: 59.4, topPct: 63.5 },
+      { step: 8,  leftPct: 49.4, topPct: 75.5 },
+      { step: 9,  leftPct: 31.9, topPct: 77.5 },
+      { step: 10, leftPct: 44.4, topPct: 86.8 },
+      { step: 11, leftPct: 68.1, topPct: 86.5 },
+      { step: 12, leftPct: 73.1, topPct: 88.5 }
+    ];
+
+    const STORAGE_KEY = 'big_treasure_hunt_dita_v2';
+    const DEFAULT_COUNTDOWN_MS = 24 * 60 * 60 * 1000;
+
+    let task1MapDataUrl = '';
+    let task3MapDataUrl = '';
+
+    // 1. uzdevuma satelītkarte ar "2106" apakšējā kreisajā stūrī
+    function buildTask1MapImage() {
+      const c = document.createElement('canvas');
+      c.width = 640;
+      c.height = 820;
+      const ctx = c.getContext('2d');
+
+      // Dabiskas lauku un meža krāsas
+      ctx.fillStyle = '#44753c';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      ctx.fillStyle = '#538748';
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(285, 0); ctx.lineTo(240, 235); ctx.lineTo(0, 205);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#355e2f';
+      ctx.beginPath();
+      ctx.moveTo(295, 0); ctx.lineTo(c.width, 0); ctx.lineTo(c.width, 305); ctx.lineTo(275, 255);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#325a2c';
+      ctx.fillRect(0, 455, 270, c.height - 455);
+
+      ctx.fillStyle = '#4e8144';
+      ctx.fillRect(355, 440, c.width - 355, c.height - 440);
+
+      // Lielā gaišā ēka augšā kreisajā pusē
+      ctx.fillStyle = '#e5e7eb';
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 3;
+      ctx.fillRect(22, 42, 185, 80);
+      ctx.strokeRect(22, 42, 185, 80);
+
+      // Ceļi
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(225, 0); ctx.lineTo(212, 185); ctx.lineTo(c.width, 210);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#bdb8ad';
+      ctx.lineWidth = 13;
+      ctx.beginPath();
+      ctx.moveTo(298, 196);
+      ctx.lineTo(306, 276);
+      ctx.bezierCurveTo(390, 305, 502, 320, 492, 405);
+      ctx.lineTo(372, 602);
+      ctx.lineTo(318, c.height);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(0, 442); ctx.lineTo(372, 602);
+      ctx.moveTo(0, 588); ctx.lineTo(c.width, 728);
+      ctx.stroke();
+
+      // Piebraucamie laukumi
+      ctx.fillStyle = '#d4d0c5';
+      ctx.fillRect(148, 320, 52, 138);
+      ctx.fillRect(84, 415, 68, 48);
+
+      // Ēkas
+      const buildings = [
+        { x: 192, y: 242, w: 48, h: 74, rot: 0, fill: '#475569' },
+        { x: 320, y: 305, w: 82, h: 46, rot: 0.24, fill: '#334155' },
+        { x: 228, y: 398, w: 74, h: 54, rot: 0.2, fill: '#475569' },
+        { x: 456, y: 442, w: 66, h: 52, rot: 0.3, fill: '#1e293b' },
+        { x: 352, y: 668, w: 74, h: 48, rot: 0.25, fill: '#334155' }
+      ];
+      buildings.forEach(b => {
+        ctx.save();
+        ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+        ctx.rotate(b.rot);
+        ctx.fillStyle = b.fill;
+        ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h);
+        ctx.restore();
+      });
+
+      // Koki gar ceļu
+      ctx.fillStyle = '#183615';
+      [82, 132, 182, 336, 398, 562].forEach(tx => {
+        ctx.beginPath();
+        ctx.arc(tx, 202, 19, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // "2106" apakšējā kreisajā stūrī
+      ctx.fillStyle = 'rgba(17, 24, 39, 0.78)';
+      ctx.beginPath();
+      ctx.roundRect(20, c.height - 92, 162, 68, 14);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 42px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('2106', 101, c.height - 57);
+
+      return c.toDataURL('image/png');
+    }
+
+    // 3. uzdevuma satelītkarte ar oriģinālajām krāsām un 3 simboliem rindā augšā smilšu laukumā
+    function buildTask3MapImage() {
+      const c = document.createElement('canvas');
+      c.width = 640;
+      c.height = 820;
+      const ctx = c.getContext('2d');
+
+      // Oriģinālās dabiskās krāsas
+      ctx.fillStyle = '#3b6d34';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // Meža joslas
+      ctx.fillStyle = '#173414';
+      ctx.fillRect(0, 0, c.width, 152);
+      ctx.fillRect(0, 280, 258, 62);
+      ctx.fillRect(496, 328, c.width - 496, c.height - 328);
+
+      // Dīķis augšā kreisajā pusē
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(56, 224, 46, 54, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Augšējais smilšu laukums
+      ctx.fillStyle = '#d8ccb8';
+      ctx.strokeStyle = '#b5a790';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(322, 148);
+      ctx.bezierCurveTo(442, 108, 572, 140, 598, 206);
+      ctx.bezierCurveTo(614, 252, 535, 278, 342, 286);
+      ctx.bezierCurveTo(302, 244, 305, 182, 322, 148);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Trīs simboli horizontālā rindā augšā smilšu laukumā: tilts, zābaki, burka
+      const rowY = 210;
+
+      // 1. Tilts
+      ctx.save();
+      ctx.translate(342, rowY);
+      ctx.strokeStyle = '#292524';
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 26);
+      ctx.quadraticCurveTo(32, 0, 64, 26);
+      ctx.stroke();
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-3, 16);
+      ctx.quadraticCurveTo(32, -8, 67, 16);
+      ctx.moveTo(14, 7); ctx.lineTo(14, 17);
+      ctx.moveTo(32, 3); ctx.lineTo(32, 13);
+      ctx.moveTo(50, 7); ctx.lineTo(50, 17);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Gumijas zābaki
+      ctx.save();
+      ctx.translate(430, rowY - 9);
+      ctx.fillStyle = '#65a30d';
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(9, 0); ctx.lineTo(26, 0); ctx.lineTo(26, 32);
+      ctx.lineTo(42, 36); ctx.lineTo(42, 45); ctx.lineTo(7, 45);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#84cc16';
+      ctx.beginPath();
+      ctx.moveTo(23, -4); ctx.lineTo(40, -4); ctx.lineTo(40, 28);
+      ctx.lineTo(56, 32); ctx.lineTo(56, 41); ctx.lineTo(22, 41);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // 3. Burka
+      ctx.save();
+      ctx.translate(512, rowY - 8);
+      ctx.fillStyle = '#94a3b8';
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 3;
+      ctx.fillRect(10, 0, 26, 8);
+      ctx.strokeRect(10, 0, 26, 8);
+
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect(6, 8, 34, 38, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(14, 15); ctx.lineTo(14, 38);
+      ctx.stroke();
+      ctx.restore();
+
+      // Tiltiņš uz ceļa
+      ctx.fillStyle = '#d6cbb8';
+      ctx.fillRect(272, 308, 24, 40);
+
+      // Ceļi un aplis
+      ctx.strokeStyle = '#a8a29e';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.roundRect(44, 422, 172, 178, 84);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.roundRect(32, 405, 210, 320, 34);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(0, 422); ctx.lineTo(c.width, 314);
+      ctx.moveTo(278, 348); ctx.lineTo(328, 725);
+      ctx.moveTo(0, 758); ctx.lineTo(566, 690);
+      ctx.stroke();
+
+      return c.toDataURL('image/png');
+    }
+
+    // =========================================================================
+    // UZDEVUMU KONFIGURĀCIJA (1.–4. PILNĪGI UN 5.–12. VĒLĀKAI PAPILDINĀŠANAI)
+    // =========================================================================
+    const TASKS = [
+      {
+        step: 1,
+        title: '1. uzdevums',
+        password: 'Priecīgus ziemassvētkus',
+        renderContent: () => `
+          <div class="space-y-3">
+            <div class="rounded-2xl overflow-hidden border-2 border-amber-900/20 shadow-md bg-[#355e2f]">
+              <img src="${task1MapDataUrl}" alt="1. uzdevuma karte ar 2106" class="w-full h-auto block" />
+            </div>
+          </div>
+        `
+      },
+      {
+        step: 2,
+        title: '2. uzdevums',
+        password: 'Betonīgi',
+        renderContent: () => `
+          <div class="space-y-3">
+            <div class="rounded-2xl bg-white py-14 px-6 border-2 border-amber-900/15 shadow-inner flex items-center justify-center">
+              <span class="font-noel text-5xl sm:text-6xl font-bold tracking-wide text-amber-950 select-none">
+                Noel Noel
+              </span>
+            </div>
+          </div>
+        `
+      },
+      {
+        step: 3,
+        title: '3. uzdevums',
+        password: 'Pasmaržo rozes',
+        renderContent: () => `
+          <div class="space-y-3">
+            <div class="rounded-2xl overflow-hidden border-2 border-amber-900/20 shadow-md bg-[#3b6d34]">
+              <img src="${task3MapDataUrl}" alt="3. uzdevuma karte ar simboliem smilšu laukumā" class="w-full h-auto block" />
+            </div>
+          </div>
+        `
+      },
+      {
+        step: 4,
+        title: '4. uzdevums',
+        password: 'Nopietni?',
+        renderContent: () => `
+          <div class="rounded-2xl bg-amber-100/75 border border-amber-800/20 p-5">
+            <p class="text-base font-medium text-amber-950 leading-relaxed">
+              Ieej veikalā Elīna un nosauc pie kases paroli "Cik maksā ziedi?" Tev atbildēs "Cik ziedu tik cenu" tad jautā "Nopietni?" Un tev tiks nodotas nākamās norādes.
+            </p>
+          </div>
+        `
+      },
+      ...Array.from({ length: 8 }, (_, idx) => {
+        const s = idx + 5;
+        return {
+          step: s,
+          title: `${s}. uzdevums`,
+          password: `Posms${s}`,
+          renderContent: () => `
+            <div class="rounded-2xl bg-amber-50/90 border border-amber-800/20 p-5 text-center space-y-2">
+              <div class="text-3xl">${s === 12 ? '🏆' : '🧭'}</div>
+              <p class="text-sm font-bold text-amber-950">
+                ${s === 12 ? '12. dārgumu medību posms' : `${s}. dārgumu medību posms`}
+              </p>
+              <p class="text-xs text-amber-900/75">
+                Ievadi paroli, lai pabeigtu ${s}. uzdevumu${s < 12 ? ` un sāktu laika atskaiti uz ${s + 1}. uzdevumu` : ''}.
+              </p>
+            </div>
+          `
+        };
+      })
+    ];
+
+    // =========================================================================
+    // SPĒLES STĀVOKLIS UN TAIMERIS
+    // =========================================================================
+    let state = {
+      completedSteps: [],
+      activeStep: 1,
+      activeStepReady: true,
+      countdownTargetMs: null,
+      openModalStep: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state = { ...state, ...JSON.parse(raw) };
+        }
+      } catch (err) {
+        // Ignorējam krātuves piekļuves kļūdas
+      }
+      state.openModalStep = null;
+      checkCountdownCompletion();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // Ignorējam krātuves piekļuves kļūdas
+      }
+    }
+
+    function getRemainingMs() {
+      if (!state.countdownTargetMs) return 0;
+      return Math.max(0, state.countdownTargetMs - Date.now());
+    }
+
+    function formatTimeHHMMSS(ms) {
+      const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    }
+
+    // Kad taimeris sasniedz 00:00:00, nākamais punkts kļūst zaļš un mirgo
+    function checkCountdownCompletion() {
+      if (state.countdownTargetMs && !state.activeStepReady && Date.now() >= state.countdownTargetMs) {
+        state.countdownTargetMs = null;
+        state.activeStepReady = true;
+        saveState();
+        return true;
+      }
+      return false;
+    }
+
+    // Punkta stāvoklis: tikai zaļš ('green_blinking' / 'green_solid') vai sarkans ('red')
+    function getPinColorMode(step) {
+      if (step === state.activeStep && state.activeStepReady && !state.completedSteps.includes(step)) {
+        return 'green_blinking';
+      }
+      if (state.completedSteps.includes(step)) {
+        return 'green_solid';
+      }
+      return 'red';
+    }
+
+    // =========================================================================
+    // AUGŠĒJAIS BANERIS UN FIKSĒTIE PUNKTI
+    // =========================================================================
+    function renderTopBanner() {
+      const banner = document.getElementById('top-status-banner');
+      document.getElementById('progress-badge').textContent = `${state.completedSteps.length} / 12`;
+
+      const remMs = getRemainingMs();
+      const isCountingDown = !state.activeStepReady && remMs > 0;
+      const finishedAll = state.completedSteps.length === 12;
+
+      if (isCountingDown) {
+        banner.className = 'rounded-2xl border-2 border-red-400/75 bg-white/95 px-4 py-3.5 shadow-md transition-all';
+        banner.innerHTML = `
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+            <span class="text-sm sm:text-base font-extrabold text-amber-950">
+              Laika atskaite līdz nākamajam uzdevumam
+            </span>
+            <span class="font-mono text-2xl sm:text-3xl font-black text-amber-950 bg-amber-100 border border-amber-400/70 px-4 py-1.5 rounded-xl tracking-wider">
+              ${formatTimeHHMMSS(remMs)}
+            </span>
+          </div>
+        `;
+      } else if (finishedAll) {
+        banner.className = 'rounded-2xl border-2 border-emerald-600 bg-emerald-50 px-4 py-3.5 shadow-md transition-all';
+        banner.innerHTML = `
+          <p class="text-lg sm:text-2xl font-black text-emerald-950">
+            Saņemies Dita, tu to vari! Visi 12 uzdevumi izpildīti!
+          </p>
+        `;
+      } else {
+        banner.className = 'rounded-2xl border-2 border-emerald-500 bg-gradient-to-r from-emerald-50 via-[#fffdf7] to-emerald-50 px-4 py-3.5 shadow-md transition-all';
+        banner.innerHTML = `
+          <p class="text-xl sm:text-2xl font-black text-emerald-950 tracking-tight">
+            Saņemies Dita, tu to vari!
+          </p>
+        `;
+      }
+    }
+
+    function renderFixedMapPins() {
+      const container = document.getElementById('fixed-map-pins-container');
+      container.innerHTML = '';
+
+      FIXED_PIN_COORDS.forEach(({ step, leftPct, topPct }) => {
+        const mode = getPinColorMode(step);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.step = String(step);
+        btn.style.left = `${leftPct}%`;
+        btn.style.top = `${topPct}%`;
+
+        let pinStyleClass = 'map-pin-red';
+        if (mode === 'green_blinking') {
+          pinStyleClass = 'map-pin-green-blinking';
+        } else if (mode === 'green_solid') {
+          pinStyleClass = 'map-pin-green-solid';
+        }
+
+        btn.className = `map-pin-anchor ${pinStyleClass}`;
+        btn.textContent = mode === 'green_solid' ? '✓' : String(step);
+        btn.setAttribute('aria-label', `${step}. punkts`);
+        btn.onclick = () => handlePinClick(step, btn);
+
+        container.appendChild(btn);
+      });
+    }
+
+    function renderAll() {
+      renderTopBanner();
+      renderFixedMapPins();
+    }
+
+    // =========================================================================
+    // KLIKŠĶIS UZ PUNKTA KARTĒ UN UZDEVUMA PAROLES PĀRBAUDE
+    // =========================================================================
+    function handlePinClick(step, btnEl) {
+      const mode = getPinColorMode(step);
+
+      if (mode === 'red') {
+        if (btnEl) {
+          btnEl.classList.remove('red-pin-feedback');
+          void btnEl.offsetWidth;
+          btnEl.classList.add('red-pin-feedback');
+        }
+        if (!state.activeStepReady && step === state.activeStep) {
+          showToast('⏳ Nākamais punkts kļūs zaļš, kad laika atskaite būs 00:00:00.');
+        } else {
+          showToast('🔴 Uzdevumu var atvērt tikai uzspiežot uz zaļa punkta kartē.');
+        }
+        return;
+      }
+
+      openTaskModal(step);
+    }
+
+    function openTaskModal(step) {
+      const task = TASKS.find(t => t.step === step);
+      if (!task) return;
+
+      state.openModalStep = step;
+      document.getElementById('modal-step-pill').textContent = `${step}. UZDEVUMS`;
+      document.getElementById('modal-task-heading').textContent = task.title;
+
+      const isDone = state.completedSteps.includes(step);
+      const formBlock = isDone
+        ? `
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-sm font-bold">
+            ✅ Izpildīts. Parole: <span class="underline">${task.password}</span>
+          </div>
+        `
+        : `
+          <form onsubmit="handlePasswordSubmit(event, ${step})" class="space-y-2.5">
+            <label for="task-password-input" class="block text-xs font-extrabold uppercase tracking-wider text-amber-900">
+              Parole nākamā uzdevuma atvēršanai:
+            </label>
+            <div id="password-input-group" class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="task-password-input"
+                type="text"
+                autocomplete="off"
+                placeholder="Ievadi paroli..."
+                required
+                class="flex-1 px-4 py-3 rounded-xl bg-white border-2 border-amber-900/20 focus:border-emerald-500 focus:outline-none text-amber-950 font-medium text-sm"
+              />
+              <button
+                type="submit"
+                class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow cursor-pointer">
+                Apstiprināt
+              </button>
+            </div>
+            <p id="password-error-text" class="text-xs font-bold text-red-600 hidden">
+              ❌ Nepareiza parole! Mēģini vēlreiz.
+            </p>
+            <p id="password-hint-box" class="text-xs font-bold text-amber-900 bg-amber-100 px-3 py-2 rounded-xl hidden">
+              Parole: <span class="underline">${task.password}</span>
+            </p>
+          </form>
+        `;
+
+      document.getElementById('modal-task-content').innerHTML = `
+        ${task.renderContent()}
+        ${formBlock}
+      `;
+
+      const modal = document.getElementById('task-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const inputEl = document.getElementById('task-password-input');
+      if (inputEl) {
+        setTimeout(() => inputEl.focus(), 50);
+      }
+    }
+
+    function closeTaskModal() {
+      const modal = document.getElementById('task-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.openModalStep = null;
+    }
+
+    function normalizeLatvianPassword(str) {
+      return str.trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function handlePasswordSubmit(event, step) {
+      event.preventDefault();
+      const task = TASKS.find(t => t.step === step);
+      const inputEl = document.getElementById('task-password-input');
+      const errEl = document.getElementById('password-error-text');
+      const groupEl = document.getElementById('password-input-group');
+
+      if (!task || !inputEl) return;
+
+      if (normalizeLatvianPassword(inputEl.value) === normalizeLatvianPassword(task.password)) {
+        if (!state.completedSteps.includes(step)) {
+          state.completedSteps.push(step);
+          state.completedSteps.sort((a, b) => a - b);
+        }
+
+        if (step < 12) {
+          state.activeStep = step + 1;
+          state.activeStepReady = false;
+          state.countdownTargetMs = Date.now() + DEFAULT_COUNTDOWN_MS;
+        } else {
+          state.countdownTargetMs = null;
+          state.activeStepReady = false;
+        }
+
+        saveState();
+        closeTaskModal();
+        triggerConfetti();
+        renderAll();
+
+        if (step < 12) {
+          showToast(`✅ ${step}. uzdevums pabeigts! Sākās laika atskaite līdz nākamajam uzdevumam.`);
+        } else {
+          showToast('🏆 Visi 12 uzdevumi izpildīti!');
+        }
+      } else {
+        if (errEl) errEl.classList.remove('hidden');
+        if (groupEl) {
+          groupEl.classList.remove('shake-input');
+          void groupEl.offsetWidth;
+          groupEl.classList.add('shake-input');
+        }
+      }
+    }
+
+    // =========================================================================
+    // PALĪDZĪBAS IZVELKNE, TESTA REŽĪMS UN ATIESTATĪŠANA
+    // =========================================================================
+    function toggleSetupDrawer() {
+      document.getElementById('setup-help-drawer').classList.toggle('hidden');
+    }
+
+    function toggleTestPanel() {
+      document.getElementById('test-mode-panel').classList.toggle('hidden');
+    }
+
+    function simulateCountdownToZero() {
+      if (state.completedSteps.length >= 12) return;
+      state.countdownTargetMs = null;
+      state.activeStepReady = true;
+      saveState();
+      renderAll();
+      showToast(`🟢 00:00:00 — ${state.activeStep}. punkts tagad ir zaļš un mirgo!`);
+    }
+
+    function simulateShortCountdown(seconds) {
+      if (state.completedSteps.length >= 12) return;
+      state.activeStepReady = false;
+      state.countdownTargetMs = Date.now() + seconds * 1000;
+      saveState();
+      renderAll();
+      showToast(`⏳ Taimeris iestatīts uz ${seconds} sek.`);
+    }
+
+    function jumpToNextStage() {
+      if (state.completedSteps.length >= 12) return;
+      const nextStep = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].find(n => !state.completedSteps.includes(n));
+      if (nextStep) {
+        state.activeStep = nextStep;
+        state.activeStepReady = true;
+        state.countdownTargetMs = null;
+        saveState();
+        renderAll();
+        showToast(`🟢 ${nextStep}. punkts atbloķēts kartē.`);
+      }
+    }
+
+    function showActivePasswordHint() {
+      const targetStep = state.openModalStep || state.activeStep;
+      const task = TASKS.find(t => t.step === targetStep);
+      if (!task) return;
+      const box = document.getElementById('password-hint-box');
+      if (box) {
+        box.classList.remove('hidden');
+      } else {
+        showToast(`${targetStep}. uzdevuma parole: "${task.password}"`);
+      }
+    }
+
+    function openResetModal() {
+      const m = document.getElementById('reset-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const m = document.getElementById('reset-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmReset() {
+      state = {
+        completedSteps: [],
+        activeStep: 1,
+        activeStepReady: true,
+        countdownTargetMs: null,
+        openModalStep: null
+      };
+      saveState();
+      closeResetModal();
+      renderAll();
+      showToast('🔄 Spēle atiestatīta — 1. punkts ir zaļš un mirgo savā vietā.');
+    }
+
+    let toastTimerId = null;
+    function showToast(message) {
+      const el = document.getElementById('status-toast');
+      el.textContent = message;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimerId);
+      toastTimerId = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3200);
+    }
+
+    function triggerConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const palette = ['#16a34a', '#22c55e', '#f59e0b', '#0284c7', '#dc2626'];
+      const items = Array.from({ length: 60 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 80,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 5,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        vx: -2 + Math.random() * 4,
+        vy: 3 + Math.random() * 4.5,
+        rot: Math.random() * 360
+      }));
+
+      let frame = 0;
+      function drawStep() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        items.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += 6;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frame++;
+        if (frame < 80) {
+          requestAnimationFrame(drawStep);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      drawStep();
+    }
+
+    window.onload = function () {
+      task1MapDataUrl = buildTask1MapImage();
+      task3MapDataUrl = buildTask3MapImage();
+
+      loadState();
+      renderAll();
+
+      setInterval(() => {
+        const unlocked = checkCountdownCompletion();
+        if (unlocked) {
+          triggerConfetti();
+          showToast(`🟢 00:00:00 — ${state.activeStep}. punkts tagad ir zaļš un mirgo!`);
+        }
+        renderAll();
+      }, 1000);
+    };
+  </script>
+</body>
+</html>

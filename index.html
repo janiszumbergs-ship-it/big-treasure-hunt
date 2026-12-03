@@ -162,7 +162,7 @@
 
     <div
       id="statusBanner"
-      class="w-full max-w-xl rounded-2xl px-4 py-2.5 mb-3.5 text-center font-playful text-base sm:text-xl font-bold border-2 shadow-sm transition-all duration-300 bg-amber-50 border-amber-400 text-amber-950"
+      class="w-full max-w-xl rounded-2xl px-4 py-2.5 mb-3.5 text-center font-playful text-xl sm:text-2xl font-bold border-2 shadow-sm transition-all duration-300 bg-amber-50 border-amber-400 text-amber-950 tracking-wider"
     >
       24:00:00
     </div>
@@ -293,6 +293,30 @@
     </div>
   </main>
 
+  <!-- Pilnekrāna video pārklājums (pirms 3. uzdevuma) -->
+  <div
+    id="fullscreenVideoOverlay"
+    class="fixed inset-0 z-[60] hidden bg-black flex-col items-center justify-center"
+  >
+    <video
+      id="introVideoPlayer"
+      src="./video3.mp4"
+      playsinline
+      preload="auto"
+      class="w-full h-full object-contain bg-black"
+    ></video>
+
+    <button
+      id="skipVideoBtn"
+      type="button"
+      onclick="finishIntroVideo()"
+      class="absolute top-4 right-4 z-10 rounded-full bg-black/65 hover:bg-black/85 text-white/90 border border-white/30 px-4 py-2 text-xs sm:text-sm font-bold backdrop-blur-sm transition cursor-pointer"
+    >
+      Izlaist →
+    </button>
+  </div>
+
+  <!-- Uzdevuma modālais logs -->
   <div
     id="taskModal"
     class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 modal-backdrop"
@@ -357,11 +381,11 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'big_treasure_hunt_dita_state_v2';
+    const STORAGE_KEY = 'big_treasure_hunt_dita_state_v3';
     const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
     const STAGES = [
-      { id: 1, x: 24, y: 17.2, password: '2106' },
+      { id: 1, x: 24, y: 17.2, password: 'priecīgus ziemassvētkus' },
       { id: 2, x: 56.5, y: 19.6, password: 'NOEL' },
       { id: 3, x: 62.5, y: 30.8, password: 'SMILTIS' },
       { id: 4, x: 33.5, y: 40.4, password: 'ELINA' },
@@ -377,6 +401,7 @@
 
     let state = loadState();
     let activeStageId = null;
+    let pendingStageAfterVideo = null;
     let tickerInterval = null;
 
     function loadState() {
@@ -479,7 +504,7 @@
             setTimeout(() => btn.classList.remove('shake'), 380);
             return;
           }
-          openStageModal(stage.id);
+          handleStageClick(stage.id);
         });
 
         layer.appendChild(btn);
@@ -495,6 +520,60 @@
       } else {
         testBtn.className =
           'text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-full border transition shadow-sm bg-white/90 text-slate-700 border-slate-300 hover:bg-slate-50 cursor-pointer';
+      }
+    }
+
+    function handleStageClick(stageId) {
+      if (stageId === 3) {
+        playFullscreenIntroVideo(3);
+        return;
+      }
+      openStageModal(stageId);
+    }
+
+    function playFullscreenIntroVideo(stageId) {
+      pendingStageAfterVideo = stageId;
+      const overlay = document.getElementById('fullscreenVideoOverlay');
+      const video = document.getElementById('introVideoPlayer');
+
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      video.currentTime = 0;
+      video.muted = false;
+
+      video.onended = () => {
+        finishIntroVideo();
+      };
+
+      video.onerror = () => {
+        finishIntroVideo();
+      };
+
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          video.muted = true;
+          video.play().catch(() => finishIntroVideo());
+        });
+      }
+    }
+
+    function finishIntroVideo() {
+      const overlay = document.getElementById('fullscreenVideoOverlay');
+      const video = document.getElementById('introVideoPlayer');
+
+      video.pause();
+      video.onended = null;
+      video.onerror = null;
+
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+
+      const stageToOpen = pendingStageAfterVideo;
+      pendingStageAfterVideo = null;
+      if (stageToOpen) {
+        openStageModal(stageToOpen);
       }
     }
 
@@ -637,7 +716,11 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        closeModal();
+        if (!document.getElementById('fullscreenVideoOverlay').classList.contains('hidden')) {
+          finishIntroVideo();
+        } else {
+          closeModal();
+        }
       }
     });
 

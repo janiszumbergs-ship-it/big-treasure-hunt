@@ -387,4 +387,335 @@
       { id: 2, x: 56.5, y: 19.6, password: 'Betonīgi' },
       { id: 3, x: 62.5, y: 30.8, password: 'Pasmaržo rozes' },
       { id: 4, x: 33.5, y: 40.4, password: 'DITA4' },
-      { id: 5, x: 65.5, y: 50.8, password: 'D
+      { id: 5, x: 65.5, y: 50.8, password: 'DITA5' },
+      { id: 6, x: 54.5, y: 62.0, password: 'DITA6' },
+      { id: 7, x: 25.5, y: 67.6, password: 'DITA7' },
+      { id: 8, x: 57.5, y: 73.2, password: 'DITA8' },
+      { id: 9, x: 56.5, y: 83.6, password: 'DITA9' },
+      { id: 10, x: 49.5, y: 82.4, password: 'DITA10' },
+      { id: 11, x: 42.0, y: 88.0, password: 'DITA11' },
+      { id: 12, x: 49.5, y: 92.4, password: 'FINISS' }
+    ];
+
+    let state = loadState();
+    let activeStageId = null;
+    let pendingStageAfterVideo = null;
+    let tickerInterval = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const endAt = typeof parsed.timerEndAt === 'number'
+            ? parsed.timerEndAt
+            : Date.now() + TWENTY_FOUR_HOURS_MS;
+          return {
+            currentStage: typeof parsed.currentStage === 'number' ? Math.min(Math.max(parsed.currentStage, 1), 12) : 1,
+            completed: Array.isArray(parsed.completed) ? parsed.completed : [],
+            testMode: Boolean(parsed.testMode),
+            timerEndAt: endAt
+          };
+        }
+      } catch (e) {}
+
+      const fresh = {
+        currentStage: 1,
+        completed: [],
+        testMode: false,
+        timerEndAt: Date.now() + TWENTY_FOUR_HOURS_MS
+      };
+      saveStateObj(fresh);
+      return fresh;
+    }
+
+    function saveStateObj(obj) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+      } catch (e) {}
+    }
+
+    function saveState() {
+      saveStateObj(state);
+    }
+
+    function formatCountdown24h(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const hours = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const hh = String(hours).padStart(2, '0');
+      const mm = String(mins).padStart(2, '0');
+      const ss = String(secs).padStart(2, '0');
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function updateStatusBanner() {
+      const banner = document.getElementById('statusBanner');
+      const remaining = (state.timerEndAt || 0) - Date.now();
+
+      if (remaining > 0) {
+        banner.className =
+          'w-full max-w-xl rounded-2xl px-4 py-2.5 mb-3.5 text-center font-playful text-xl sm:text-2xl font-bold border-2 shadow-sm transition-all duration-300 bg-amber-50 border-amber-400 text-amber-950 tracking-wider';
+        banner.textContent = formatCountdown24h(remaining);
+      } else {
+        banner.className =
+          'w-full max-w-xl rounded-2xl px-4 py-2.5 mb-3.5 text-center font-playful text-base sm:text-xl font-bold border-2 shadow-sm transition-all duration-300 bg-emerald-50 border-emerald-500 text-emerald-900';
+        banner.textContent = 'Saņemies Dita, tu to vari!';
+      }
+    }
+
+    function startTicker() {
+      if (tickerInterval) clearInterval(tickerInterval);
+      updateStatusBanner();
+      tickerInterval = setInterval(updateStatusBanner, 1000);
+    }
+
+    function renderPins() {
+      const layer = document.getElementById('pinsLayer');
+      layer.innerHTML = '';
+
+      STAGES.forEach((stage) => {
+        const isCompleted = state.completed.includes(stage.id);
+        const isCurrent = stage.id === state.currentStage;
+        const canOpen = state.testMode || isCurrent || isCompleted;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.style.left = `${stage.x}%`;
+        btn.style.top = `${stage.y}%`;
+
+        let stateClass = 'pin-locked';
+        if (isCurrent) {
+          stateClass = 'pin-active';
+        } else if (isCompleted) {
+          stateClass = 'pin-completed';
+        }
+
+        btn.className = `absolute w-9 h-9 sm:w-11 sm:h-11 rounded-full font-playful font-bold text-sm sm:text-base flex items-center justify-center transition ${stateClass}`;
+        btn.textContent = String(stage.id);
+        btn.setAttribute('aria-label', `${stage.id}. punkts`);
+
+        btn.addEventListener('click', () => {
+          if (!canOpen) {
+            btn.classList.add('shake');
+            setTimeout(() => btn.classList.remove('shake'), 380);
+            return;
+          }
+          handleStageClick(stage.id);
+        });
+
+        layer.appendChild(btn);
+      });
+
+      document.getElementById('progressBadge').textContent = `${state.completed.length} / 12`;
+
+      const testBtn = document.getElementById('testModeBtn');
+      testBtn.setAttribute('aria-pressed', String(state.testMode));
+      if (state.testMode) {
+        testBtn.className =
+          'text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-full border transition shadow-sm bg-amber-500 text-white border-amber-600 cursor-pointer';
+      } else {
+        testBtn.className =
+          'text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-full border transition shadow-sm bg-white/90 text-slate-700 border-slate-300 hover:bg-slate-50 cursor-pointer';
+      }
+    }
+
+    function handleStageClick(stageId) {
+      if (stageId === 3) {
+        playFullscreenIntroVideo(3);
+        return;
+      }
+      openStageModal(stageId);
+    }
+
+    function playFullscreenIntroVideo(stageId) {
+      pendingStageAfterVideo = stageId;
+      const overlay = document.getElementById('fullscreenVideoOverlay');
+      const video = document.getElementById('introVideoPlayer');
+
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      video.currentTime = 0;
+      video.muted = false;
+
+      video.onended = () => {
+        finishIntroVideo();
+      };
+
+      video.onerror = () => {
+        finishIntroVideo();
+      };
+
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          video.muted = true;
+          video.play().catch(() => finishIntroVideo());
+        });
+      }
+    }
+
+    function finishIntroVideo() {
+      const overlay = document.getElementById('fullscreenVideoOverlay');
+      const video = document.getElementById('introVideoPlayer');
+
+      video.pause();
+      video.onended = null;
+      video.onerror = null;
+
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+
+      const stageToOpen = pendingStageAfterVideo;
+      pendingStageAfterVideo = null;
+      if (stageToOpen) {
+        openStageModal(stageToOpen);
+      }
+    }
+
+    function buildStageContent(stageId) {
+      if (stageId === 1) {
+        return `
+          <div class="rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-100 shadow-inner">
+            <img
+              src="./map1.jpg"
+              alt="1. uzdevuma karte"
+              class="w-full max-h-[58vh] object-contain mx-auto block bg-slate-900"
+            />
+          </div>
+        `;
+      }
+
+      if (stageId === 2) {
+        return `
+          <div class="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/60 py-8 px-5 text-center">
+            <p class="font-playful text-lg font-bold text-amber-950">2. uzdevums</p>
+          </div>
+        `;
+      }
+
+      if (stageId === 3) {
+        return `
+          <div class="rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-100 shadow-inner">
+            <img
+              src="./map2.jpg"
+              alt="3. uzdevuma karte"
+              class="w-full max-h-[58vh] object-contain mx-auto block bg-slate-900"
+            />
+          </div>
+        `;
+      }
+
+      return `
+        <div class="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/60 py-8 px-5 text-center">
+          <p class="font-playful text-lg font-bold text-amber-950">${stageId}. uzdevums</p>
+        </div>
+      `;
+    }
+
+    function openStageModal(stageId) {
+      updateStatusBanner();
+
+      activeStageId = stageId;
+      const stage = STAGES.find((s) => s.id === stageId);
+      if (!stage) return;
+
+      document.getElementById('modalBadge').textContent = `${stage.id}. UZDEVUMS`;
+      document.getElementById('modalTitle').textContent = `${stage.id}. uzdevums`;
+      document.getElementById('modalBody').innerHTML = buildStageContent(stage.id);
+
+      const input = document.getElementById('passwordInput');
+      const feedback = document.getElementById('passwordFeedback');
+      input.value = state.testMode ? stage.password : '';
+      feedback.textContent = '';
+
+      const modal = document.getElementById('taskModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      setTimeout(() => input.focus(), 60);
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('taskModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeStageId = null;
+    }
+
+    function normalizePass(str) {
+      return str.trim().replace(/\s+/g, ' ').toUpperCase();
+    }
+
+    function handlePasswordSubmit(event) {
+      event.preventDefault();
+      if (!activeStageId) return;
+
+      const stage = STAGES.find((s) => s.id === activeStageId);
+      const input = document.getElementById('passwordInput');
+      const feedback = document.getElementById('passwordFeedback');
+      const card = document.getElementById('modalCard');
+
+      const entered = normalizePass(input.value);
+      const expected = normalizePass(stage.password);
+
+      if (entered === expected) {
+        if (!state.completed.includes(stage.id)) {
+          state.completed.push(stage.id);
+        }
+        if (stage.id < 12 && state.currentStage <= stage.id) {
+          state.currentStage = stage.id + 1;
+        }
+        saveState();
+        renderPins();
+        closeModal();
+      } else {
+        feedback.textContent = 'Nepareiza parole!';
+        card.classList.remove('shake');
+        void card.offsetWidth;
+        card.classList.add('shake');
+      }
+    }
+
+    function toggleTestMode() {
+      state.testMode = !state.testMode;
+      saveState();
+      renderPins();
+      updateStatusBanner();
+    }
+
+    function resetProgress() {
+      state = {
+        currentStage: 1,
+        completed: [],
+        testMode: state.testMode,
+        timerEndAt: Date.now() + TWENTY_FOUR_HOURS_MS
+      };
+      saveState();
+      renderPins();
+      updateStatusBanner();
+    }
+
+    document.getElementById('taskModal').addEventListener('click', (e) => {
+      if (e.target.id === 'taskModal') {
+        closeModal();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!document.getElementById('fullscreenVideoOverlay').classList.contains('hidden')) {
+          finishIntroVideo();
+        } else {
+          closeModal();
+        }
+      }
+    });
+
+    renderPins();
+    startTicker();
+  </script>
+</body>
+</html>

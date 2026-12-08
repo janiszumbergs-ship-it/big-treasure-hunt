@@ -53,10 +53,10 @@
     @keyframes pulseActive {
       0%, 100% {
         transform: translate(-50%, -50%) scale(1);
-        box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.85), 0 0 18px rgba(250, 204, 21, 0.8);
+        box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.85), 0 0 18px rgba(250, 204, 21, 0.85);
       }
       50% {
-        transform: translate(-50%, -50%) scale(1.14);
+        transform: translate(-50%, -50%) scale(1.13);
         box-shadow: 0 0 0 11px rgba(74, 222, 128, 0), 0 0 24px rgba(250, 204, 21, 1);
       }
     }
@@ -74,12 +74,11 @@
       padding: 0;
     }
 
-    /* Aktīvais / pašreizējais posms (sākumā 1. posms) — koši zaļš ar zeltainu mirdzumu */
     .node-current .node-ring {
       width: 100%;
       height: 100%;
       border-radius: 9999px;
-      background: radial-gradient(circle, rgba(34, 197, 94, 0.42) 45%, rgba(22, 163, 74, 0.82) 100%);
+      background: radial-gradient(circle, rgba(34, 197, 94, 0.45) 45%, rgba(22, 163, 74, 0.85) 100%);
       border: 3px solid #fde047;
       display: flex;
       align-items: center;
@@ -91,7 +90,6 @@
       animation: pulseActive 1.5s infinite ease-in-out;
     }
 
-    /* Izietie posmi — zaļš aplis ar ķeksīti */
     .node-completed .node-ring {
       width: 100%;
       height: 100%;
@@ -108,7 +106,6 @@
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
     }
 
-    /* Nākotnes posmi — neredzams klikšķa aplis virs kartes sarkanā punkta */
     .node-locked .node-ring {
       width: 100%;
       height: 100%;
@@ -139,13 +136,33 @@
 
   <audio id="bgMusic" src="./song1.mp3" loop preload="auto"></audio>
 
-  <!-- Augšējais progresa bloks -->
   <header class="w-full max-w-2xl z-10 shrink-0">
     <div class="gold-frame w-full rounded-2xl px-3.5 py-2.5">
       <div class="flex items-center justify-between gap-2">
-        <span class="font-treasure text-amber-300 text-xs sm:text-base font-black whitespace-nowrap">
-          Lielās Dārgumu Medības
-        </span>
+        <div class="flex items-center gap-2 min-w-0">
+          <!-- Pirāta emblēma -->
+          <svg
+            viewBox="0 0 48 48"
+            class="w-7 h-7 sm:w-8 sm:h-8 shrink-0 text-amber-300 drop-shadow"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M9 35L39 15M39 35L9 15" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" />
+            <circle cx="9" cy="14" r="3" fill="currentColor" />
+            <circle cx="39" cy="14" r="3" fill="currentColor" />
+            <circle cx="9" cy="36" r="3" fill="currentColor" />
+            <circle cx="39" cy="36" r="3" fill="currentColor" />
+            <path d="M15 22C15 15.5 19.2 11 24 11C28.8 11 33 15.5 33 22C33 25.4 31.3 28.2 28.8 29.8V35H19.2V29.8C16.7 28.2 15 25.4 15 22Z" fill="#0b2820" stroke="currentColor" stroke-width="2.6" />
+            <path d="M14 14.5C17.5 11.5 30.5 11.5 34 14.5L31.5 9.5H16.5L14 14.5Z" fill="#f59e0b" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <circle cx="20.5" cy="21" r="2.2" fill="currentColor" />
+            <circle cx="27.5" cy="21" r="2.2" fill="currentColor" />
+            <path d="M21 27.5H27" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+          <span class="font-treasure text-amber-300 text-xs sm:text-base font-black whitespace-nowrap">
+            Lielās Dārgumu Medības
+          </span>
+        </div>
+
         <button
           id="musicToggleBtn"
           type="button"
@@ -171,7 +188,6 @@
     </div>
   </header>
 
-  <!-- Galvenais kartes lauks -->
   <main class="w-full max-w-2xl my-2 flex-1 flex items-center justify-center">
     <div class="relative w-full rounded-3xl overflow-hidden border-2 border-amber-400/80 shadow-2xl select-none bg-[#0b2820]">
       <div class="relative w-full aspect-[4/3] sm:aspect-[3/2]">
@@ -185,7 +201,6 @@
     </div>
   </main>
 
-  <!-- Apakšējā uzdevuma poga -->
   <footer class="w-full max-w-2xl z-10 shrink-0">
     <div class="gold-frame rounded-2xl px-3.5 py-2.5 text-center">
       <div id="bottomStageTitle" class="font-playful text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-200 mb-2">
@@ -202,7 +217,6 @@
     </div>
   </footer>
 
-  <!-- Ievada video (video1.mp4) -->
   <div
     id="fullscreenVideoOverlay"
     class="fixed inset-0 z-[60] hidden bg-black flex-col items-center justify-center"
@@ -225,7 +239,6 @@
     </button>
   </div>
 
-  <!-- Uzdevuma logs -->
   <div
     id="taskModal"
     class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 modal-backdrop"
@@ -290,14 +303,14 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'big_treasure_hunt_10stages_v2';
+    const STORAGE_KEY = 'big_treasure_hunt_10stages_v3';
     const TOTAL_STAGES = 10;
 
     const STAGES = [
       {
         id: 1,
-        x: 17.6,
-        y: 83.4,
+        x: 20.6,
+        y: 85.2,
         title: 'Kastīte pie mājas',
         description: 'Sākam ekspedīciju! Dodies pie kastītes pie mājas, atpazīsti vietu un sameklē pirmo slepeno vārdu.',
         image: './posms1.jpg',
@@ -307,7 +320,7 @@
       },
       {
         id: 2,
-        x: 34.8,
+        x: 34.4,
         y: 74.2,
         title: 'Betonmikseris',
         description: 'Nākamais pavediens gaida pie betonmiksera. Sameklē slēpni un ievadi paroli.',

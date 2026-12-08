@@ -50,17 +50,6 @@
         inset 0 0 0 1px rgba(254, 240, 138, 0.22);
     }
 
-    @keyframes pulseActive {
-      0%, 100% {
-        transform: translate(-50%, -50%) scale(1);
-        box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.85), 0 0 18px rgba(250, 204, 21, 0.85);
-      }
-      50% {
-        transform: translate(-50%, -50%) scale(1.13);
-        box-shadow: 0 0 0 11px rgba(74, 222, 128, 0), 0 0 24px rgba(250, 204, 21, 1);
-      }
-    }
-
     .node-overlay {
       position: absolute;
       transform: translate(-50%, -50%);
@@ -74,61 +63,21 @@
       padding: 0;
     }
 
-    .node-current .node-ring {
+    /* Kalibrēšanas skats: visi 10 punkti labi redzami ar caurspīdīgu vidu un košu apmali */
+    .node-calibrate .node-ring {
       width: 100%;
       height: 100%;
       border-radius: 9999px;
-      background: radial-gradient(circle, rgba(34, 197, 94, 0.45) 45%, rgba(22, 163, 74, 0.85) 100%);
+      background: rgba(34, 197, 94, 0.42);
       border: 3px solid #fde047;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.85);
       display: flex;
       align-items: center;
       justify-content: center;
       color: #ffffff;
       font-family: 'Fredoka', sans-serif;
       font-weight: 700;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
-      animation: pulseActive 1.5s infinite ease-in-out;
-    }
-
-    .node-completed .node-ring {
-      width: 100%;
-      height: 100%;
-      border-radius: 9999px;
-      background: radial-gradient(circle at 30% 28%, #4ade80, #16a34a 75%, #14532d 100%);
-      border: 2.5px solid #fef08a;
-      box-shadow: 0 0 12px rgba(34, 197, 94, 0.8);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #ffffff;
-      font-family: 'Fredoka', sans-serif;
-      font-weight: 700;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
-    }
-
-    .node-locked .node-ring {
-      width: 100%;
-      height: 100%;
-      border-radius: 9999px;
-      background: transparent;
-      border: 2px solid transparent;
-    }
-
-    .modal-backdrop {
-      background: rgba(3, 12, 9, 0.82);
-      backdrop-filter: blur(5px);
-    }
-
-    @keyframes shakeError {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-7px); }
-      40% { transform: translateX(7px); }
-      60% { transform: translateX(-5px); }
-      80% { transform: translateX(5px); }
-    }
-
-    .shake {
-      animation: shakeError 0.36s ease-in-out;
+      text-shadow: 0 1px 3px #000000;
     }
   </style>
 </head>
@@ -140,7 +89,6 @@
     <div class="gold-frame w-full rounded-2xl px-3.5 py-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <!-- Pirāta emblēma -->
           <svg
             viewBox="0 0 48 48"
             class="w-7 h-7 sm:w-8 sm:h-8 shrink-0 text-amber-300 drop-shadow"
@@ -164,26 +112,20 @@
         </div>
 
         <button
-          id="musicToggleBtn"
           type="button"
-          onclick="toggleMusic()"
-          class="px-2.5 py-1 rounded-full bg-emerald-950/90 hover:bg-emerald-900 border border-amber-400/50 text-amber-200 text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer"
+          class="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-amber-400/50 text-amber-200 text-[11px] sm:text-xs font-bold whitespace-nowrap"
         >
           ♪ Skaņa: IESL.
         </button>
       </div>
 
       <div class="flex items-center justify-between text-xs font-bold text-amber-100/90 mt-1.5 mb-1">
-        <span id="stageCounterText">Posms 1 / 10</span>
-        <span id="progressPercentText">0%</span>
+        <span>Posms 1 / 10</span>
+        <span>0%</span>
       </div>
 
       <div class="w-full h-2.5 rounded-full bg-slate-950/90 border border-amber-500/40 overflow-hidden">
-        <div
-          id="progressBarFill"
-          class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-500"
-          style="width: 0%;"
-        ></div>
+        <div class="h-full bg-gradient-to-r from-emerald-500 to-lime-400" style="width: 0%;"></div>
       </div>
     </div>
   </header>
@@ -203,493 +145,42 @@
 
   <footer class="w-full max-w-2xl z-10 shrink-0">
     <div class="gold-frame rounded-2xl px-3.5 py-2.5 text-center">
-      <div id="bottomStageTitle" class="font-playful text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-200 mb-2">
+      <div class="font-playful text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-200 mb-2">
         1. POSMS: KASTĪTE PIE MĀJAS
       </div>
       <button
-        id="openCurrentTaskBtn"
         type="button"
-        onclick="openCurrentStageTask()"
-        class="w-full rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 active:scale-[0.99] text-white font-playful text-sm sm:text-base font-bold py-2.5 px-4 border border-lime-300/60 shadow-lg transition cursor-pointer"
+        class="w-full rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 text-white font-playful text-sm sm:text-base font-bold py-2.5 px-4 border border-lime-300/60 shadow-lg"
       >
         Atvērt 1. uzdevumu
       </button>
     </div>
   </footer>
 
-  <div
-    id="fullscreenVideoOverlay"
-    class="fixed inset-0 z-[60] hidden bg-black flex-col items-center justify-center"
-  >
-    <video
-      id="introVideoPlayer"
-      src="./video1.mp4"
-      playsinline
-      preload="auto"
-      class="w-full h-full object-contain bg-black"
-    ></video>
-
-    <button
-      id="skipVideoBtn"
-      type="button"
-      onclick="finishIntroVideo()"
-      class="absolute top-4 right-4 z-10 rounded-full bg-black/70 hover:bg-black/90 text-white border border-amber-300/50 px-4 py-2 text-xs sm:text-sm font-bold backdrop-blur-sm transition cursor-pointer"
-    >
-      Izlaist →
-    </button>
-  </div>
-
-  <div
-    id="taskModal"
-    class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 modal-backdrop"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="modalTitle"
-  >
-    <div
-      id="modalCard"
-      class="gold-frame w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl p-4 sm:p-6 relative text-slate-100"
-    >
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <span
-          id="modalBadge"
-          class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-emerald-900/90 text-lime-300 border border-lime-400/50"
-        >
-          1. UZDEVUMS
-        </span>
-        <button
-          type="button"
-          onclick="closeModal()"
-          aria-label="Aizvērt"
-          class="h-9 w-9 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-400/30 font-bold flex items-center justify-center transition cursor-pointer"
-        >
-          ✕
-        </button>
-      </div>
-
-      <h2 id="modalTitle" class="font-playful text-xl sm:text-2xl font-bold text-amber-300 mb-3"></h2>
-
-      <div id="modalBody" class="mb-4 space-y-3"></div>
-
-      <form id="passwordForm" onsubmit="handlePasswordSubmit(event)" class="space-y-2.5">
-        <label for="passwordInput" class="block text-xs font-extrabold uppercase tracking-wider text-amber-200/80">
-          Parole nākamā uzdevuma atvēršanai:
-        </label>
-        <input
-          id="passwordInput"
-          type="text"
-          autocomplete="off"
-          placeholder="Ievadi paroli..."
-          class="w-full rounded-xl border-2 border-amber-500/50 focus:border-lime-400 focus:outline-none px-3.5 py-2.5 text-base font-semibold text-white bg-slate-900/90"
-        />
-        <p id="passwordFeedback" class="text-sm font-bold min-h-[1.25rem] text-rose-400"></p>
-        <div class="flex items-center gap-2 pt-1">
-          <button
-            type="submit"
-            class="flex-1 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 active:scale-[0.99] text-white font-bold py-2.5 px-4 border border-lime-300/50 shadow transition cursor-pointer"
-          >
-            Apstiprināt paroli
-          </button>
-          <button
-            type="button"
-            onclick="closeModal()"
-            class="rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold py-2.5 px-4 transition cursor-pointer"
-          >
-            Aizvērt
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <script>
-    const STORAGE_KEY = 'big_treasure_hunt_10stages_v3';
-    const TOTAL_STAGES = 10;
-
     const STAGES = [
-      {
-        id: 1,
-        x: 20.6,
-        y: 85.2,
-        title: 'Kastīte pie mājas',
-        description: 'Sākam ekspedīciju! Dodies pie kastītes pie mājas, atpazīsti vietu un sameklē pirmo slepeno vārdu.',
-        image: './posms1.jpg',
-        video: null,
-        gps: null,
-        password: 'Priecīgus Ziemassvētkus'
-      },
-      {
-        id: 2,
-        x: 34.4,
-        y: 74.2,
-        title: 'Betonmikseris',
-        description: 'Nākamais pavediens gaida pie betonmiksera. Sameklē slēpni un ievadi paroli.',
-        image: './posms2.jpg',
-        video: null,
-        gps: null,
-        password: 'Betonīgi'
-      },
-      {
-        id: 3,
-        x: 52.8,
-        y: 63.6,
-        title: 'Biatlona trase',
-        description: 'Dodies uz biatlona trasi un atrodi paslēpto zīmīti ar nākamo paroli.',
-        image: './posms3.jpg',
-        video: null,
-        gps: null,
-        password: 'Pasmaržo rozes'
-      },
-      {
-        id: 4,
-        x: 81.8,
-        y: 69.2,
-        title: 'Ziedu salons',
-        description: 'Laiks iegriezties pie ziedu salona — sameklē norādi un dodies tālāk pa salu.',
-        image: './posms4.jpg',
-        video: null,
-        gps: null,
-        password: 'DITA4'
-      },
-      {
-        id: 5,
-        x: 82.0,
-        y: 48.2,
-        title: 'Zem ābeļkokiem',
-        description: 'Dodies zem ābeļkokiem! Sameklē slēpni pie īstā koka un atver nākamo posmu.',
-        image: './posms5.jpg',
-        video: null,
-        gps: null,
-        password: 'DITA5'
-      },
-      {
-        id: 6,
-        x: 54.4,
-        y: 46.8,
-        title: 'Pie Niniera',
-        description: 'Dodies pie Niniera ezera — pārbaudi vietu zem soliņa vai pie laipām un atrodi kodu.',
-        image: './posms6.jpg',
-        video: './video6.mp4',
-        gps: null,
-        password: 'DITA6'
-      },
-      {
-        id: 7,
-        x: 25.0,
-        y: 43.2,
-        title: 'Mašīnas cimdu nodalījumā',
-        description: 'Pirms nākamā gājiena ieskaties mašīnas cimdu nodalījumā — tur gaida nākamais pavediens.',
-        image: './posms7.jpg',
-        video: null,
-        gps: null,
-        password: 'DITA7'
-      },
-      {
-        id: 8,
-        x: 32.8,
-        y: 25.4,
-        title: 'Vanagkalniņā',
-        description: 'Uzkāp Vanagkalniņā, atrodi orientieri un paņem nākamo paroli.',
-        image: './posms8.jpg',
-        video: null,
-        gps: null,
-        password: 'DITA8'
-      },
-      {
-        id: 9,
-        x: 53.6,
-        y: 15.0,
-        title: '9. posms',
-        description: 'Priekšpēdējais solis pirms dārgumu lādes! Atrodi paslēpto pavedienu un ievadi paroli.',
-        image: './posms9.jpg',
-        video: null,
-        gps: null,
-        password: 'DITA9'
-      },
-      {
-        id: 10,
-        x: 70.6,
-        y: 20.6,
-        title: '10. posms — Dārgumu lāde',
-        description: 'Pēdējais posms virsotnē! Atrodi fināla kodu un atver lielo dārgumu lādi.',
-        image: './posms10.jpg',
-        video: null,
-        gps: null,
-        password: 'FINISS'
-      }
+      { id: 1, x: 16.3, y: 84.8 },
+      { id: 2, x: 35.4, y: 74.2 },
+      { id: 3, x: 54.4, y: 63.6 },
+      { id: 4, x: 81.2, y: 69.5 },
+      { id: 5, x: 82.0, y: 47.5 },
+      { id: 6, x: 55.2, y: 46.8 },
+      { id: 7, x: 25.0, y: 43.2 },
+      { id: 8, x: 33.4, y: 25.4 },
+      { id: 9, x: 54.0, y: 15.0 },
+      { id: 10, x: 71.8, y: 19.8 }
     ];
 
-    let state = loadState();
-    let activeStageId = null;
-    let musicMuted = false;
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          return {
-            currentStage: typeof parsed.currentStage === 'number'
-              ? Math.min(Math.max(parsed.currentStage, 1), TOTAL_STAGES)
-              : 1,
-            completed: Array.isArray(parsed.completed) ? parsed.completed : []
-          };
-        }
-      } catch (e) {}
-
-      return { currentStage: 1, completed: [] };
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-    }
-
-    function startBackgroundMusic() {
-      if (musicMuted) return;
-      const audio = document.getElementById('bgMusic');
-      if (!audio) return;
-      audio.volume = 0.5;
-      const p = audio.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(() => {});
-      }
-    }
-
-    function toggleMusic() {
-      const audio = document.getElementById('bgMusic');
-      const btn = document.getElementById('musicToggleBtn');
-      musicMuted = !musicMuted;
-
-      if (musicMuted) {
-        if (audio) audio.pause();
-        btn.textContent = '♪ Skaņa: IZSL.';
-      } else {
-        startBackgroundMusic();
-        btn.textContent = '♪ Skaņa: IESL.';
-      }
-    }
-
-    function updateProgressUI() {
-      const completedCount = state.completed.length;
-      const pct = Math.round((completedCount / TOTAL_STAGES) * 100);
-      const currentStageObj = STAGES.find((s) => s.id === state.currentStage) || STAGES[0];
-
-      document.getElementById('stageCounterText').textContent = `Posms ${state.currentStage} / ${TOTAL_STAGES}`;
-      document.getElementById('progressPercentText').textContent = `${pct}%`;
-      document.getElementById('progressBarFill').style.width = `${pct}%`;
-
-      document.getElementById('bottomStageTitle').textContent =
-        `${currentStageObj.id}. POSMS: ${currentStageObj.title.toUpperCase()}`;
-
-      const openBtn = document.getElementById('openCurrentTaskBtn');
-      openBtn.textContent = completedCount === TOTAL_STAGES
-        ? 'Visi 10 uzdevumi izpildīti!'
-        : `Atvērt ${currentStageObj.id}. uzdevumu`;
-    }
-
-    function renderPins() {
-      const layer = document.getElementById('pinsLayer');
-      layer.innerHTML = '';
-
-      STAGES.forEach((stage) => {
-        const isCompleted = state.completed.includes(stage.id);
-        const isCurrent = stage.id === state.currentStage && !isCompleted;
-        const canOpen = isCurrent || isCompleted;
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.style.left = `${stage.x}%`;
-        btn.style.top = `${stage.y}%`;
-
-        let stateClass = 'node-locked';
-        let innerHtml = '';
-
-        if (isCompleted) {
-          stateClass = 'node-completed';
-          innerHtml = '<span class="text-xs sm:text-sm">✓</span>';
-        } else if (isCurrent) {
-          stateClass = 'node-current';
-          innerHtml = `<span class="text-xs sm:text-sm">${stage.id}</span>`;
-        }
-
-        btn.className = `node-overlay w-7 h-7 sm:w-9 sm:h-9 ${stateClass}`;
-        btn.innerHTML = `<span class="node-ring">${innerHtml}</span>`;
-        btn.setAttribute('aria-label', `${stage.id}. posms`);
-
-        btn.addEventListener('click', () => {
-          startBackgroundMusic();
-          if (!canOpen) {
-            btn.classList.add('shake');
-            setTimeout(() => btn.classList.remove('shake'), 380);
-            return;
-          }
-          openStageModal(stage.id);
-        });
-
-        layer.appendChild(btn);
-      });
-
-      updateProgressUI();
-    }
-
-    function openCurrentStageTask() {
-      startBackgroundMusic();
-      openStageModal(state.currentStage);
-    }
-
-    function buildStageContent(stage) {
-      let mediaHtml = '';
-
-      if (stage.video) {
-        mediaHtml += `
-          <div class="rounded-2xl overflow-hidden border border-amber-400/40 bg-black">
-            <video src="${stage.video}" controls playsinline class="w-full max-h-[42vh] mx-auto block"></video>
-          </div>
-        `;
-      }
-
-      if (stage.image) {
-        mediaHtml += `
-          <div class="rounded-2xl overflow-hidden border border-amber-400/40 bg-slate-900">
-            <img
-              src="${stage.image}"
-              alt="${stage.id}. uzdevuma bilde"
-              onerror="this.parentElement.style.display='none'"
-              class="w-full max-h-[45vh] object-contain mx-auto block"
-            />
-          </div>
-        `;
-      }
-
-      const gpsHtml = stage.gps
-        ? `<div class="text-xs font-bold text-amber-300 bg-slate-900/90 border border-amber-400/30 rounded-xl px-3 py-2">
-             GPS koordinātes: ${stage.gps}
-           </div>`
-        : '';
-
-      return `
-        <div class="rounded-2xl bg-slate-900/85 border border-amber-400/35 p-3.5 text-sm sm:text-base leading-relaxed text-slate-100">
-          ${stage.description}
-        </div>
-        ${gpsHtml}
-        ${mediaHtml}
-      `;
-    }
-
-    function openStageModal(stageId) {
-      const stage = STAGES.find((s) => s.id === stageId);
-      if (!stage) return;
-
-      activeStageId = stageId;
-      document.getElementById('modalBadge').textContent = `${stage.id}. UZDEVUMS`;
-      document.getElementById('modalTitle').textContent = `${stage.id}. posms: ${stage.title}`;
-      document.getElementById('modalBody').innerHTML = buildStageContent(stage);
-
-      const input = document.getElementById('passwordInput');
-      const feedback = document.getElementById('passwordFeedback');
-      input.value = '';
-      feedback.textContent = '';
-
-      const modal = document.getElementById('taskModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      setTimeout(() => input.focus(), 60);
-    }
-
-    function closeModal() {
-      const modal = document.getElementById('taskModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      activeStageId = null;
-    }
-
-    function normalizePass(str) {
-      return str.trim().replace(/\s+/g, ' ').toUpperCase();
-    }
-
-    function handlePasswordSubmit(event) {
-      event.preventDefault();
-      if (!activeStageId) return;
-
-      const stage = STAGES.find((s) => s.id === activeStageId);
-      const input = document.getElementById('passwordInput');
-      const feedback = document.getElementById('passwordFeedback');
-      const card = document.getElementById('modalCard');
-
-      if (normalizePass(input.value) === normalizePass(stage.password)) {
-        if (!state.completed.includes(stage.id)) {
-          state.completed.push(stage.id);
-        }
-        if (stage.id < TOTAL_STAGES && state.currentStage <= stage.id) {
-          state.currentStage = stage.id + 1;
-        }
-        saveState();
-        renderPins();
-        closeModal();
-      } else {
-        feedback.textContent = 'Nepareiza parole!';
-        card.classList.remove('shake');
-        void card.offsetWidth;
-        card.classList.add('shake');
-      }
-    }
-
-    function playIntroVideo() {
-      const overlay = document.getElementById('fullscreenVideoOverlay');
-      const video = document.getElementById('introVideoPlayer');
-
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-      video.currentTime = 0;
-
-      video.onended = () => finishIntroVideo();
-      video.onerror = () => finishIntroVideo();
-
-      const playPromise = video.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          video.muted = true;
-          video.play().catch(() => {});
-        });
-      }
-    }
-
-    function finishIntroVideo() {
-      const overlay = document.getElementById('fullscreenVideoOverlay');
-      const video = document.getElementById('introVideoPlayer');
-
-      video.pause();
-      video.muted = false;
-      video.onended = null;
-      video.onerror = null;
-
-      overlay.classList.add('hidden');
-      overlay.classList.remove('flex');
-
-      startBackgroundMusic();
-    }
-
-    document.getElementById('taskModal').addEventListener('click', (e) => {
-      if (e.target.id === 'taskModal') {
-        closeModal();
-      }
+    const layer = document.getElementById('pinsLayer');
+    STAGES.forEach((stage) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.style.left = `${stage.x}%`;
+      btn.style.top = `${stage.y}%`;
+      btn.className = 'node-overlay w-7 h-7 sm:w-9 sm:h-9 node-calibrate';
+      btn.innerHTML = `<span class="node-ring"><span class="text-xs sm:text-sm">${stage.id}</span></span>`;
+      layer.appendChild(btn);
     });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        if (!document.getElementById('fullscreenVideoOverlay').classList.contains('hidden')) {
-          finishIntroVideo();
-        } else {
-          closeModal();
-        }
-      }
-    });
-
-    renderPins();
-    playIntroVideo();
   </script>
 </body>
 </html>

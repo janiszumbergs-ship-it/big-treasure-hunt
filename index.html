@@ -206,7 +206,6 @@
         1. UZDEVUMS
       </div>
 
-      <!-- Aktīvais režīms: zaļā poga -->
       <button
         id="openCurrentTaskBtn"
         type="button"
@@ -216,7 +215,6 @@
         Atvērt 1. uzdevumu
       </button>
 
-      <!-- Gaidīšanas režīms pēc pareizas paroles (1.–9. posmam): sarkans teksts + 12h taimeris zem tā -->
       <div id="cooldownBox" class="hidden py-1">
         <div class="font-playful text-sm sm:text-base font-bold text-red-500 tracking-wide">
           līdz nākamajam uzdevumam
@@ -242,6 +240,15 @@
       preload="auto"
       class="w-full h-full object-contain bg-black"
     ></video>
+
+    <button
+      id="unmuteVideoBtn"
+      type="button"
+      onclick="unmuteOverlayVideo()"
+      class="hidden absolute top-4 left-4 z-10 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 text-xs sm:text-sm font-extrabold shadow-lg transition cursor-pointer"
+    >
+      🔊 Ieslēgt skaņu
+    </button>
 
     <button
       id="skipVideoBtn"
@@ -726,7 +733,6 @@
           state.nextUnlockAt = Date.now() + TWELVE_HOURS_MS;
           state.lastSolvedStageTitle = stage.title;
         } else {
-          // Pēc 10. posma taimeri neskaitām
           state.nextUnlockAt = 0;
           state.lastSolvedStageTitle = '';
         }
@@ -748,19 +754,32 @@
       }
     }
 
+    function unmuteOverlayVideo() {
+      const video = document.getElementById('introVideoPlayer');
+      const unmuteBtn = document.getElementById('unmuteVideoBtn');
+      if (!video) return;
+      video.muted = false;
+      video.volume = 1;
+      video.play().catch(() => {});
+      if (unmuteBtn) unmuteBtn.classList.add('hidden');
+    }
+
     function playOverlayVideo(src, onComplete) {
       const overlay = document.getElementById('fullscreenVideoOverlay');
       const video = document.getElementById('introVideoPlayer');
+      const unmuteBtn = document.getElementById('unmuteVideoBtn');
 
       afterVideoCallback = typeof onComplete === 'function' ? onComplete : null;
       pauseBackgroundMusic();
 
+      if (unmuteBtn) unmuteBtn.classList.add('hidden');
       overlay.classList.remove('hidden');
       overlay.classList.add('flex');
 
       video.src = src;
       video.currentTime = 0;
       video.muted = false;
+      video.volume = 1;
 
       video.onended = () => finishOverlayVideo();
       video.onerror = () => finishOverlayVideo();
@@ -769,7 +788,9 @@
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {
           video.muted = true;
-          video.play().catch(() => {});
+          video.play().then(() => {
+            if (unmuteBtn) unmuteBtn.classList.remove('hidden');
+          }).catch(() => {});
         });
       }
     }
@@ -777,12 +798,14 @@
     function finishOverlayVideo() {
       const overlay = document.getElementById('fullscreenVideoOverlay');
       const video = document.getElementById('introVideoPlayer');
+      const unmuteBtn = document.getElementById('unmuteVideoBtn');
 
       video.pause();
       video.muted = false;
       video.onended = null;
       video.onerror = null;
 
+      if (unmuteBtn) unmuteBtn.classList.add('hidden');
       overlay.classList.add('hidden');
       overlay.classList.remove('flex');
 

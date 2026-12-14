@@ -229,4 +229,624 @@
     </div>
   </footer>
 
-  <!-- Pilnekr
+  <!-- Pilnekrāna video pārklājs -->
+  <div
+    id="fullscreenVideoOverlay"
+    class="fixed inset-0 z-[60] hidden bg-black flex-col items-center justify-center"
+  >
+    <video
+      id="introVideoPlayer"
+      playsinline
+      preload="auto"
+      class="w-full h-full object-contain bg-black"
+    ></video>
+
+    <button
+      id="centerPlayVideoBtn"
+      type="button"
+      onclick="startOverlayVideoWithSound()"
+      class="hidden absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 rounded-full bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 px-6 py-3.5 text-base sm:text-lg font-extrabold shadow-2xl transition cursor-pointer"
+    >
+      ▶ Atskaņot
+    </button>
+
+    <button
+      id="skipVideoBtn"
+      type="button"
+      onclick="finishOverlayVideo()"
+      class="absolute top-4 right-4 z-10 rounded-full bg-black/70 hover:bg-black/90 text-white border border-amber-300/50 px-4 py-2 text-xs sm:text-sm font-bold backdrop-blur-sm transition cursor-pointer"
+    >
+      Izlaist →
+    </button>
+  </div>
+
+  <!-- Uzdevuma logs -->
+  <div
+    id="taskModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
+    <div
+      id="modalCard"
+      class="gold-frame w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl p-4 sm:p-6 relative text-slate-100"
+    >
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span
+          id="modalBadge"
+          class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-emerald-900/90 text-lime-300 border border-lime-400/50"
+        >
+          1. UZDEVUMS
+        </span>
+        <button
+          type="button"
+          onclick="closeModal()"
+          aria-label="Aizvērt"
+          class="h-9 w-9 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-400/30 font-bold flex items-center justify-center transition cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <h2 id="modalTitle" class="font-playful text-xl sm:text-2xl font-bold text-amber-300 mb-3"></h2>
+
+      <div id="modalBody" class="mb-4 space-y-3"></div>
+
+      <form id="passwordForm" onsubmit="handlePasswordSubmit(event)" class="space-y-2.5">
+        <label for="passwordInput" class="block text-xs font-extrabold uppercase tracking-wider text-amber-200/80">
+          Parole nākamā uzdevuma atvēršanai:
+        </label>
+        <input
+          id="passwordInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Ievadi paroli..."
+          class="w-full rounded-xl border-2 border-amber-500/50 focus:border-lime-400 focus:outline-none px-3.5 py-2.5 text-base font-semibold text-white bg-slate-900/90"
+        />
+        <p id="passwordFeedback" class="text-sm font-bold min-h-[1.25rem] text-rose-400"></p>
+        <div class="flex items-center gap-2 pt-1">
+          <button
+            type="submit"
+            class="flex-1 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 hover:to-emerald-600 active:scale-[0.99] text-white font-bold py-2.5 px-4 border border-lime-300/50 shadow transition cursor-pointer"
+          >
+            Apstiprināt paroli
+          </button>
+          <button
+            type="button"
+            onclick="closeModal()"
+            class="rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold py-2.5 px-4 transition cursor-pointer"
+          >
+            Aizvērt
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'big_treasure_hunt_final_10stages_v5';
+    const TOTAL_STAGES = 10;
+    const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
+
+    const STAGES = [
+      {
+        id: 1,
+        x: 16.3,
+        y: 84.8,
+        title: '1. uzdevums',
+        description: 'Atmini mīklu un atrodi paroli, kas aizvedīs tevi uz nākamo uzdevumu.',
+        image: './map1.jpg',
+        video: null,
+        beforeVideo: null,
+        password: 'betonīgi'
+      },
+      {
+        id: 2,
+        x: 35.4,
+        y: 74.2,
+        title: '2. uzdevums',
+        description: 'Atmini šo galvlauzi un atrodi paroli uz nākamo uzdevumu.',
+        image: './pic1.jpg',
+        video: null,
+        beforeVideo: null,
+        password: 'gumpiks123'
+      },
+      {
+        id: 3,
+        x: 54.4,
+        y: 63.6,
+        title: '3. uzdevums',
+        description: 'Gumijas zābaki',
+        image: './map2.jpg',
+        video: null,
+        beforeVideo: './video2.mp4',
+        password: 'pasmaržo rozes'
+      },
+      {
+        id: 4,
+        x: 81.2,
+        y: 69.5,
+        title: '4. uzdevums',
+        description: 'Lai iegūtu paroli nākamajam uzdevumam, dodies uz ziedu veikalu "Elīna" un nosauc slepeno paroli: "Labdien, vai jums ir paciņa priekš manis?" Tev prasīs: "Kā jūs sauc?" Atbildi: "Dita".',
+        image: './pic2.jpg',
+        video: null,
+        beforeVideo: null,
+        password: 'Lapromesa'
+      },
+      {
+        id: 5,
+        x: 82.0,
+        y: 47.5,
+        title: '5. uzdevums',
+        description: 'Parole ir Karmenas Asekasas vārds LTV spāņu seriālā "Solījums".',
+        image: './pic3.jpg',
+        video: null,
+        beforeVideo: null,
+        password: 'Sarkans ābols, okey'
+      },
+      {
+        id: 6,
+        x: 55.2,
+        y: 46.8,
+        title: '6. uzdevums',
+        description: 'Atrodi īsto ābolu lai iegūtu paroli',
+        image: null,
+        video: './video3.mp4',
+        beforeVideo: null,
+        password: 'bambis'
+      },
+      {
+        id: 7,
+        x: 25.0,
+        y: 43.2,
+        title: '7. uzdevums',
+        description: 'Noskaties video un rīkojies',
+        image: null,
+        video: './video4.mp4',
+        beforeVideo: null,
+        password: 'ziemas peldes'
+      },
+      {
+        id: 8,
+        x: 33.4,
+        y: 25.4,
+        title: '8. uzdevums',
+        description: 'Atrodi paroli pēc attēlā dotajām koordinātēm un tiec nākamajā līmenī.',
+        image: './pic4.jpg',
+        video: null,
+        beforeVideo: null,
+        password: 'Ziemas prieki'
+      },
+      {
+        id: 9,
+        x: 54.0,
+        y: 15.0,
+        title: '9. uzdevums',
+        description: 'Atrodi paroli pēc attēlā dotajām koordinātēm un tiec nākamajā līmenī',
+        image: './pic5.jpg',
+        video: null,
+        beforeVideo: null,
+        password: 'Fināls'
+      },
+      {
+        id: 10,
+        x: 71.8,
+        y: 19.8,
+        title: '10. uzdevums',
+        description: 'Apsveicu Dita! Tu esi tikusi pie pēdējā uzdevuma. Kā esi redzējusi lauku sētā, fināls nav viegls un tajā ir vajadzīga veiksme.',
+        image: null,
+        video: './video6.mp4',
+        beforeVideo: './video5.mp4',
+        password: 'BigTreausureHunt'
+      }
+    ];
+
+    let state = loadState();
+    let activeStageId = null;
+    let musicMuted = false;
+    let afterVideoCallback = null;
+    let cooldownInterval = null;
+    let wasCooldownActive = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            currentStage: typeof parsed.currentStage === 'number'
+              ? Math.min(Math.max(parsed.currentStage, 1), TOTAL_STAGES)
+              : 1,
+            completed: Array.isArray(parsed.completed) ? parsed.completed : [],
+            nextUnlockAt: typeof parsed.nextUnlockAt === 'number' ? parsed.nextUnlockAt : 0,
+            lastSolvedStageTitle: typeof parsed.lastSolvedStageTitle === 'string' ? parsed.lastSolvedStageTitle : ''
+          };
+        }
+      } catch (e) {}
+
+      return { currentStage: 1, completed: [], nextUnlockAt: 0, lastSolvedStageTitle: '' };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getRemainingCooldownMs() {
+      return Math.max(0, (state.nextUnlockAt || 0) - Date.now());
+    }
+
+    function formatHMS(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const hours = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const hh = String(hours).padStart(2, '0');
+      const mm = String(mins).padStart(2, '0');
+      const ss = String(secs).padStart(2, '0');
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function updateFooterCooldownUI() {
+      const remaining = getRemainingCooldownMs();
+      const isCooldown = remaining > 0;
+
+      const openBtn = document.getElementById('openCurrentTaskBtn');
+      const cooldownBox = document.getElementById('cooldownBox');
+      const timerText = document.getElementById('cooldownTimerText');
+      const titleEl = document.getElementById('bottomStageTitle');
+
+      if (isCooldown) {
+        wasCooldownActive = true;
+        openBtn.classList.add('hidden');
+        cooldownBox.classList.remove('hidden');
+        timerText.textContent = formatHMS(remaining);
+        if (state.lastSolvedStageTitle) {
+          titleEl.textContent = state.lastSolvedStageTitle.toUpperCase();
+        }
+      } else {
+        openBtn.classList.remove('hidden');
+        cooldownBox.classList.add('hidden');
+        if (wasCooldownActive) {
+          wasCooldownActive = false;
+          state.nextUnlockAt = 0;
+          saveState();
+          renderPins();
+        }
+      }
+    }
+
+    function startCooldownTicker() {
+      if (cooldownInterval) clearInterval(cooldownInterval);
+      updateFooterCooldownUI();
+      cooldownInterval = setInterval(updateFooterCooldownUI, 1000);
+    }
+
+    function startBackgroundMusic() {
+      if (musicMuted) return;
+      const audio = document.getElementById('bgMusic');
+      if (!audio) return;
+      audio.volume = 0.5;
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {});
+      }
+    }
+
+    function pauseBackgroundMusic() {
+      const audio = document.getElementById('bgMusic');
+      if (audio) audio.pause();
+    }
+
+    function toggleMusic() {
+      const audio = document.getElementById('bgMusic');
+      const btn = document.getElementById('musicToggleBtn');
+      musicMuted = !musicMuted;
+
+      if (musicMuted) {
+        if (audio) audio.pause();
+        btn.textContent = '♪ Skaņa: IZSL.';
+      } else {
+        startBackgroundMusic();
+        btn.textContent = '♪ Skaņa: IESL.';
+      }
+    }
+
+    function updateProgressUI() {
+      const completedCount = state.completed.length;
+      const pct = Math.round((completedCount / TOTAL_STAGES) * 100);
+      const currentStageObj = STAGES.find((s) => s.id === state.currentStage) || STAGES[0];
+      const isCooldown = getRemainingCooldownMs() > 0;
+
+      document.getElementById('stageCounterText').textContent = `Posms ${state.currentStage} / ${TOTAL_STAGES}`;
+      document.getElementById('progressPercentText').textContent = `${pct}%`;
+      document.getElementById('progressBarFill').style.width = `${pct}%`;
+
+      if (!isCooldown) {
+        document.getElementById('bottomStageTitle').textContent =
+          completedCount === TOTAL_STAGES
+            ? 'VISI 10 UZDEVUMI IZPILDĪTI'
+            : currentStageObj.title.toUpperCase();
+      }
+
+      const openBtn = document.getElementById('openCurrentTaskBtn');
+      openBtn.textContent = completedCount === TOTAL_STAGES
+        ? 'Atvērt 10. uzdevumu'
+        : `Atvērt ${currentStageObj.id}. uzdevumu`;
+
+      updateFooterCooldownUI();
+    }
+
+    function renderPins() {
+      const layer = document.getElementById('pinsLayer');
+      layer.innerHTML = '';
+
+      const isCooldown = getRemainingCooldownMs() > 0;
+
+      STAGES.forEach((stage) => {
+        const isCompleted = state.completed.includes(stage.id);
+        const isCurrent = stage.id === state.currentStage && !isCompleted;
+        const canOpen = isCompleted || (isCurrent && !isCooldown);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.style.left = `${stage.x}%`;
+        btn.style.top = `${stage.y}%`;
+
+        let stateClass = 'node-locked';
+        let innerHtml = '';
+
+        if (isCompleted) {
+          stateClass = 'node-completed';
+          innerHtml = '<span class="text-xs sm:text-sm">✓</span>';
+        } else if (isCurrent) {
+          stateClass = 'node-current';
+          innerHtml = `<span class="text-xs sm:text-sm">${stage.id}</span>`;
+        }
+
+        btn.className = `node-overlay w-7 h-7 sm:w-9 sm:h-9 ${stateClass}`;
+        btn.innerHTML = `<span class="node-ring">${innerHtml}</span>`;
+        btn.setAttribute('aria-label', `${stage.id}. uzdevums`);
+
+        btn.addEventListener('click', () => {
+          startBackgroundMusic();
+          if (!canOpen) {
+            btn.classList.add('shake');
+            setTimeout(() => btn.classList.remove('shake'), 380);
+            return;
+          }
+          handleStageOpen(stage.id);
+        });
+
+        layer.appendChild(btn);
+      });
+
+      updateProgressUI();
+    }
+
+    function openCurrentStageTask() {
+      if (getRemainingCooldownMs() > 0) return;
+      startBackgroundMusic();
+      const targetStage = state.completed.length === TOTAL_STAGES ? TOTAL_STAGES : state.currentStage;
+      handleStageOpen(targetStage);
+    }
+
+    function handleStageOpen(stageId) {
+      const stage = STAGES.find((s) => s.id === stageId);
+      if (!stage) return;
+
+      if (stage.beforeVideo) {
+        playOverlayVideo(stage.beforeVideo, () => {
+          openStageModal(stage.id);
+        });
+      } else {
+        openStageModal(stage.id);
+      }
+    }
+
+    function buildStageContent(stage) {
+      let mediaHtml = '';
+
+      if (stage.image) {
+        mediaHtml += `
+          <div class="rounded-2xl overflow-hidden border border-amber-400/40 bg-slate-900">
+            <img
+              src="${stage.image}"
+              alt="${stage.title} attēls"
+              onerror="this.parentElement.style.display='none'"
+              class="w-full max-h-[45vh] object-contain mx-auto block"
+            />
+          </div>
+        `;
+      }
+
+      if (stage.video) {
+        mediaHtml += `
+          <div class="rounded-2xl overflow-hidden border border-amber-400/40 bg-black">
+            <video src="${stage.video}" controls playsinline class="w-full max-h-[45vh] mx-auto block"></video>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="rounded-2xl bg-slate-900/85 border border-amber-400/35 p-3.5 text-sm sm:text-base leading-relaxed text-slate-100">
+          ${stage.description}
+        </div>
+        ${mediaHtml}
+      `;
+    }
+
+    function openStageModal(stageId) {
+      const stage = STAGES.find((s) => s.id === stageId);
+      if (!stage) return;
+
+      activeStageId = stageId;
+      document.getElementById('modalBadge').textContent = `${stage.id}. UZDEVUMS`;
+      document.getElementById('modalTitle').textContent = stage.title;
+      document.getElementById('modalBody').innerHTML = buildStageContent(stage);
+
+      const input = document.getElementById('passwordInput');
+      const feedback = document.getElementById('passwordFeedback');
+      input.value = '';
+      feedback.textContent = '';
+
+      const modal = document.getElementById('taskModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      setTimeout(() => input.focus(), 60);
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('taskModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeStageId = null;
+    }
+
+    function normalizePass(str) {
+      return str.trim().replace(/\s+/g, ' ').toUpperCase();
+    }
+
+    function handlePasswordSubmit(event) {
+      event.preventDefault();
+      if (!activeStageId) return;
+
+      const stage = STAGES.find((s) => s.id === activeStageId);
+      const input = document.getElementById('passwordInput');
+      const feedback = document.getElementById('passwordFeedback');
+      const card = document.getElementById('modalCard');
+
+      if (normalizePass(input.value) === normalizePass(stage.password)) {
+        const isFinalStage = stage.id === TOTAL_STAGES;
+
+        if (!state.completed.includes(stage.id)) {
+          state.completed.push(stage.id);
+        }
+
+        if (!isFinalStage) {
+          if (state.currentStage <= stage.id) {
+            state.currentStage = stage.id + 1;
+          }
+          state.nextUnlockAt = Date.now() + TWELVE_HOURS_MS;
+          state.lastSolvedStageTitle = stage.title;
+        } else {
+          state.nextUnlockAt = 0;
+          state.lastSolvedStageTitle = '';
+        }
+
+        saveState();
+        renderPins();
+        closeModal();
+
+        if (isFinalStage) {
+          playOverlayVideo('./video7.mp4', () => {
+            renderPins();
+          });
+        }
+      } else {
+        feedback.textContent = 'Nepareiza parole!';
+        card.classList.remove('shake');
+        void card.offsetWidth;
+        card.classList.add('shake');
+      }
+    }
+
+    function startOverlayVideoWithSound() {
+      const video = document.getElementById('introVideoPlayer');
+      const playBtn = document.getElementById('centerPlayVideoBtn');
+      if (!video) return;
+      video.currentTime = 0;
+      video.muted = false;
+      video.volume = 1;
+      video.play().then(() => {
+        if (playBtn) playBtn.classList.add('hidden');
+      }).catch(() => {});
+    }
+
+    function playOverlayVideo(src, onComplete) {
+      const overlay = document.getElementById('fullscreenVideoOverlay');
+      const video = document.getElementById('introVideoPlayer');
+      const playBtn = document.getElementById('centerPlayVideoBtn');
+
+      afterVideoCallback = typeof onComplete === 'function' ? onComplete : null;
+      pauseBackgroundMusic();
+
+      if (playBtn) playBtn.classList.add('hidden');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      video.src = src;
+      video.currentTime = 0;
+      video.muted = false;
+      video.volume = 1;
+
+      video.onended = () => finishOverlayVideo();
+      video.onerror = () => finishOverlayVideo();
+
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          video.muted = true;
+          video.play().then(() => {
+            if (playBtn) playBtn.classList.remove('hidden');
+          }).catch(() => {
+            if (playBtn) playBtn.classList.remove('hidden');
+          });
+        });
+      }
+    }
+
+    function finishOverlayVideo() {
+      const overlay = document.getElementById('fullscreenVideoOverlay');
+      const video = document.getElementById('introVideoPlayer');
+      const playBtn = document.getElementById('centerPlayVideoBtn');
+
+      video.pause();
+      video.muted = false;
+      video.onended = null;
+      video.onerror = null;
+
+      if (playBtn) playBtn.classList.add('hidden');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+
+      const cb = afterVideoCallback;
+      afterVideoCallback = null;
+      if (cb) {
+        cb();
+      } else {
+        startBackgroundMusic();
+      }
+    }
+
+    function startOpeningSequence() {
+      playOverlayVideo('./intro.mp4', () => {
+        playOverlayVideo('./video1.mp4', null);
+      });
+    }
+
+    document.getElementById('taskModal').addEventListener('click', (e) => {
+      if (e.target.id === 'taskModal') {
+        closeModal();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!document.getElementById('fullscreenVideoOverlay').classList.contains('hidden')) {
+          finishOverlayVideo();
+        } else {
+          closeModal();
+        }
+      }
+    });
+
+    renderPins();
+    startCooldownTicker();
+    startOpeningSequence();
+  </script>
+</body>
+</html>

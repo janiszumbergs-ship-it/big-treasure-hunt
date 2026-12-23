@@ -822,10 +822,13 @@
     }
 
     function startOpeningSequence() {
-      playOverlayVideo('./intro.mp4', () => {
-        playOverlayVideo('./video1.mp4', null);
-      });
-    }
+  playOverlayVideo('./intro.mp4', () => {
+    playOverlayVideo('./video1.mp4', () => {
+      playOverlayVideo('./video8.mp4', null);
+    });
+  });
+}
+
 
     document.getElementById('taskModal').addEventListener('click', (e) => {
       if (e.target.id === 'taskModal') {

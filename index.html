@@ -330,9 +330,8 @@
     const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
     const ONE_HOUR_MS = 1 * 60 * 60 * 1000;
 
-    // Kad spēlētājs iedod kartiņu "Ekspresis" pēc 2. līmeņa (gaidot 3. līmeni),
-    // nomaini 0 -> 1 (ja vēlāk vajadzētu vēlreiz, 1 -> 2).
-    const EXPRESS_STAGE2_TRIGGER = 0;
+    // Vienreizējs labojums: atzīmē 1. uzdevumu kā izietu, atver 2. uzdevumu un noņem taimeri.
+    const FORCE_UNLOCK_STAGE2 = 1;
 
     const STAGES = [
       {
@@ -466,7 +465,7 @@
             completed: Array.isArray(parsed.completed) ? parsed.completed : [],
             nextUnlockAt: typeof parsed.nextUnlockAt === 'number' ? parsed.nextUnlockAt : 0,
             lastSolvedStageTitle: typeof parsed.lastSolvedStageTitle === 'string' ? parsed.lastSolvedStageTitle : '',
-            lastExpressStage2Trigger: typeof parsed.lastExpressStage2Trigger === 'number' ? parsed.lastExpressStage2Trigger : 0
+            lastForceStage2: typeof parsed.lastForceStage2 === 'number' ? parsed.lastForceStage2 : 0
           };
         }
       } catch (e) {}
@@ -476,7 +475,7 @@
         completed: [],
         nextUnlockAt: 0,
         lastSolvedStageTitle: '',
-        lastExpressStage2Trigger: 0
+        lastForceStage2: 0
       };
     }
 
@@ -486,22 +485,19 @@
       } catch (e) {}
     }
 
-    function getRemainingCooldownMs() {
-      return Math.max(0, (state.nextUnlockAt || 0) - Date.now());
-    }
-
-    function applyExpressStage2IfTriggered() {
-      if (EXPRESS_STAGE2_TRIGGER > (state.lastExpressStage2Trigger || 0)) {
-        state.lastExpressStage2Trigger = EXPRESS_STAGE2_TRIGGER;
-        const isStage2Completed = state.completed.includes(2);
-        const isWaitingForStage3 = state.currentStage === 3 && isStage2Completed;
-        const remaining = getRemainingCooldownMs();
-
-        if (isWaitingForStage3 && remaining > ONE_HOUR_MS) {
-          state.nextUnlockAt = Date.now() + ONE_HOUR_MS;
-        }
+    function applyForceUnlockStage2() {
+      if (FORCE_UNLOCK_STAGE2 > (state.lastForceStage2 || 0)) {
+        state.lastForceStage2 = FORCE_UNLOCK_STAGE2;
+        if (!state.completed.includes(1)) state.completed.push(1);
+        state.completed = state.completed.filter((id) => id !== 2);
+        state.currentStage = 2;
+        state.nextUnlockAt = 0;
         saveState();
       }
+    }
+
+    function getRemainingCooldownMs() {
+      return Math.max(0, (state.nextUnlockAt || 0) - Date.now());
     }
 
     function formatHMS(ms) {
@@ -871,7 +867,7 @@
       }
     });
 
-    applyExpressStage2IfTriggered();
+    applyForceUnlockStage2();
     renderPins();
     startCooldownTicker();
     startOpeningSequence();
